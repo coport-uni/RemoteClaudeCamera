@@ -1,0 +1,7 @@
+[submodule "external/commonclaude"]
+	path = external/commonclaude
+	url = https://github.com/coport-uni/CommonClaude
+	branch = main
+[submodule "external/mcp_camera"]
+	path = external/mcp_camera
+	url = https://github.com/bkosciow/mcp_camera
