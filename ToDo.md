@@ -53,7 +53,7 @@ webcam without asking first.
 - [x] Unit tests with a fake capture and a fake clock; `uv run pytest tests/unit` passes
 - [x] Synthetic coordinate frame: `zoom=2.0` equals the centre half
 - [x] Hardware: 20 consecutive `python -m wincam.snap` runs succeed
-- [ ] Hardware: two photos 5 s apart show clock times 5 s apart (needs a visible clock)
+- [x] Hardware: two photos 5 s apart show clock times 5 s apart (phone clock 5:33:14 and 5:33:19)
 - [x] Hardware: another app holding the camera gives `CAMERA_UNAVAILABLE` without hanging (the webcam is shared, so exercised with a missing `CAM_INDEX`)
-- [ ] Hardware: after `CAM_IDLE_CLOSE_SECONDS` the camera closes (LED off) and the next snap works
+- [x] Hardware: after `CAM_IDLE_CLOSE_SECONDS` the camera closes (LED off) and the next snap works (LED reported off by the user)
 - [x] Record capture time with the camera open and closed (`docs/verification/stage-2.md`)

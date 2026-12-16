@@ -38,8 +38,8 @@ $ uv run pytest -m hardware -q
 | Capture time, camera open (render and JPEG included) | median 0.013 s, max 0.035 s over 10 runs |
 | First capture after idle close | 1.612 s |
 | Idle close, `CAM_IDLE_CLOSE_SECONDS=10` | `is_open` was `False` 11.5 s after the last request; the next capture worked |
-| Camera LED off after idle close | Not observed yet: needs a person |
-| Photos 5 s apart show clock times 5 s apart | Not done yet: needs a person holding a seconds clock |
+| Camera LED off after idle close | Script side passed with `CAM_IDLE_CLOSE_SECONDS=8`: `is_open` was `False` 10 s after the last photo, and the next photo worked. LED: the user saw it light while the camera was active and reported that it seemed to go off at idle close ("꺼진 것 같네") |
+| Photos 5 s apart show clock times 5 s apart | Passed with the camera kept open: the phone clock reads 5:33:14 and 5:33:19; `captured_at` 17:33:13.845 and 17:33:18.875, 5.030 s apart (`claude_test/stage2_clock_led.py`) |
 | Another app holding the camera | See below |
 | USB webcam replug | Not applicable: built-in webcam |
 
@@ -73,5 +73,9 @@ It ends with exit code 5 in under half a second and does not hang.
 
 ## Status
 
-Not passed yet. Remaining: the clock check and the LED check
-(`claude_test/stage2_clock_led.py`), both with a person at the laptop.
+Passed on 2026-12-16. The LED observation is the user's report, given
+with slight uncertainty; `Camera.is_open` turning `False` is the
+measured evidence that the device was released.
+
+At this camera position the battery label "DEWALT 20V XR 5Ah" is
+readable, closer than the targets judged in stage 0.
