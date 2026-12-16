@@ -23,8 +23,10 @@ through `tools/cam.py`. The full specification is
 - Work proceeds in the spec's stages 0 to 8. A stage starts only after
   every pass criterion of the previous stage is met. Record each stage in
   `docs/verification/stage-N.md` with date, measurements and failures.
-- Stages 0, 1, 6, 8 and every real-device check need a person in front
-  of the laptop. Never open the webcam on your own initiative; ask first.
+- The user allows opening the webcam for development checks (photos,
+  probes, hardware tests, recordings) without asking first
+  (2026-12-16). Checks that need human eyes, such as the camera LED or a
+  clock held in front of the lens, still need the user at the laptop.
 
 ## Environment
 

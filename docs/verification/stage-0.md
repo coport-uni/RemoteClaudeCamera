@@ -55,9 +55,10 @@ detail: 720p is the limit, and digital zoom cannot recover it. The
 built-in webcam identifies objects, their positions and large markings;
 it cannot read text of about 1 cm or smaller at 0.5 m or more.
 
-Whether that is enough is the open spec §9 decision "is the built-in
-webcam sufficient". If small text must be read, use an external USB
-webcam; the code then changes only `CAM_INDEX`.
+Spec §9 decision "is the built-in webcam sufficient": the user chose the
+built-in webcam on 2026-12-16. Text of about 1 cm stays out of reach; if
+that becomes necessary later, an external USB webcam needs only a new
+`CAM_INDEX`.
 
 ### Status
 
