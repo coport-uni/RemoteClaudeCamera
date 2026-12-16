@@ -28,7 +28,7 @@ Stages run in order; each starts only after the previous one passes.
 - [x] Stage 1: run the probe on the webcam for dshow and msmf (msmf plugin missing from the headless wheel)
 - [x] Stage 1: decode the clips through Windows Media Foundation (`claude_test/mf_playback_check.ps1`); user watched the mp4 in the Windows player
 - [x] Stage 1: fix `CAM_BACKEND`, `CAM_WARMUP_FRAMES`, codec and extension from the measurements (`docs/verification/stage-1.md`)
-- [ ] Decide whether the built-in webcam is enough or an external USB webcam is needed (spec §9)
+- [x] Decide whether the built-in webcam is enough or an external USB webcam is needed (spec §9): built-in webcam, decided by the user on 2026-12-16
 
 ## 3. Setup checks 7-10 in a new session (2026-12-16)
 
