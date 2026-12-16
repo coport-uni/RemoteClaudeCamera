@@ -39,3 +39,21 @@ Request: run setup manual §7 checks 7-10 in a new Claude Code session.
 - [x] Check 9: reading `.env` is blocked
 - [x] Check 10: lint feedback reaches Claude (first run failed: `ruff` was not on `PATH`; passed after adding `%APPDATA%\Python\Python312\Scripts` to the user `PATH` and restarting VS Code)
 - [x] Merge #2 (LF endings for the generated settings)
+
+## 4. wincam stage 2: camera layer (2026-12-16)
+
+Request: continue with spec §6 stage 2. The user allows opening the
+webcam without asking first.
+
+- [x] Update the webcam rule in `CLAUDE.md`
+- [x] `wincam/config.py`: `CAM_` settings from environment and `.env`
+- [x] `wincam/imaging.py`: zoom crop, resize, JPEG encoding (pure functions)
+- [x] `wincam/camera.py`: capture thread, latest frame, idle close, reconnect, `CameraUnavailableError`
+- [x] `wincam/snap.py`: `python -m wincam.snap out.jpg`
+- [x] Unit tests with a fake capture and a fake clock; `uv run pytest tests/unit` passes
+- [x] Synthetic coordinate frame: `zoom=2.0` equals the centre half
+- [x] Hardware: 20 consecutive `python -m wincam.snap` runs succeed
+- [ ] Hardware: two photos 5 s apart show clock times 5 s apart (needs a visible clock)
+- [x] Hardware: another app holding the camera gives `CAMERA_UNAVAILABLE` without hanging (the webcam is shared, so exercised with a missing `CAM_INDEX`)
+- [ ] Hardware: after `CAM_IDLE_CLOSE_SECONDS` the camera closes (LED off) and the next snap works
+- [x] Record capture time with the camera open and closed (`docs/verification/stage-2.md`)
