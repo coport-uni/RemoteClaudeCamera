@@ -21,8 +21,8 @@ Spec §6 stage 0. Run on the laptop.
 | Windows privacy: camera access, desktop apps | `Allow` (registry `ConsentStore\webcam\NonPackaged`) |
 | `ffmpeg -list_devices true -f dshow -i dummy` | `"ASUS HD webcam" (video)` |
 | `ffmpeg -f dshow -list_options true -i video="ASUS HD webcam"` | See table below |
-| `ffmpeg -f dshow -i video="ASUS HD webcam" -frames:v 1 probe.jpg` | Not run yet: needs a person at the laptop |
-| Target readable at working distance | Not checked yet: needs a person at the laptop |
+| `ffmpeg -f dshow -video_size 1280x720 -i video="ASUS HD webcam" -frames:v 1 probe.jpg` | Saved, MJPEG 1280x720, opens. The command took 35.8 s wall time; OpenCV opens the same camera in 0.57 s (stage 1), so the delay is in ffmpeg's DirectShow setup |
+| Target readable at working distance | Not judged. The lid was tilted back and the camera showed the ceiling; at roughly 2 to 3 m the grille holes of the air conditioner and the perforations of the cable tray are distinct. No workbench target was in frame |
 
 Supported modes reported by DirectShow:
 
@@ -38,4 +38,11 @@ The camera has no 1920x1080 mode, so the spec default `CAM_WIDTH=1920`,
 
 ### Status
 
-Not passed. The photo capture and the readability check remain.
+Passed on 2026-12-16: the photo was saved, and the maximum size and frame
+rate are recorded above (spec pass criterion). The capture ran with the
+user's approval in the session.
+
+Open: the readability of the real target. Judge it once the laptop is
+placed where it will watch the workbench, before stage 2 hardware checks.
+If small text or parts cannot be read there, decide on an external USB
+webcam (spec §9).
