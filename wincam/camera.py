@@ -32,8 +32,23 @@ backend_ids: dict[Backend, int] = {
 }
 
 default_frame_timeout_seconds = 5.0
+default_probe_timeout_seconds = 30.0
 default_max_read_failures = 10
 thread_join_seconds = 5.0
+
+# Standard sizes tried by the resolution probe, the same list as the
+# reference project bkosciow/mcp_camera (MIT, commit e1ffd98).
+standard_sizes: tuple[tuple[int, int], ...] = (
+    (640, 480),
+    (800, 600),
+    (1024, 768),
+    (1280, 720),
+    (1280, 960),
+    (1600, 1200),
+    (1920, 1080),
+    (2560, 1440),
+    (3840, 2160),
+)
 
 
 class CaptureDevice(Protocol):
@@ -49,6 +64,10 @@ class CaptureDevice(Protocol):
 
     def get(self, property_id: int) -> float:
         """Read a capture property."""
+        ...
+
+    def set(self, property_id: int, value: float) -> bool:
+        """Change a capture property."""
         ...
 
     def release(self) -> None:
@@ -119,6 +138,7 @@ class Camera:
         frame_timeout_seconds: Longest wait for a fresh frame.
         max_read_failures: Consecutive failed reads before the camera
             is reopened once; a second run of failures is an error.
+        probe_sizes: Sizes tried by ``supported_sizes``.
         clock: Monotonic clock for the idle timer, replaceable in
             tests.
         wall_clock: Clock for ``CapturedFrame.captured_at``.
@@ -131,6 +151,7 @@ class Camera:
         idle_close_seconds: float = 30.0,
         frame_timeout_seconds: float = default_frame_timeout_seconds,
         max_read_failures: int = default_max_read_failures,
+        probe_sizes: tuple[tuple[int, int], ...] = standard_sizes,
         clock: Clock = time.monotonic,
         wall_clock: Clock = time.time,
     ) -> None:
@@ -139,6 +160,7 @@ class Camera:
         self._idle_close_seconds = idle_close_seconds
         self._frame_timeout_seconds = frame_timeout_seconds
         self._max_read_failures = max_read_failures
+        self._probe_sizes = probe_sizes
         self._clock = clock
         self._wall_clock = wall_clock
 
@@ -151,6 +173,8 @@ class Camera:
         self._sequence = 0
         self._error: str | None = None
         self._last_request = clock()
+        self._supported_sizes: list[tuple[int, int]] | None = None
+        self._probe_requested = False
 
     @classmethod
     def from_settings(cls, settings: Settings) -> Camera:
@@ -166,6 +190,48 @@ class Camera:
         """Whether the capture device is open right now."""
         with self._condition:
             return self._device_open
+
+    @property
+    def last_frame_size(self) -> tuple[int, int] | None:
+        """Width and height of the newest frame, if any was read."""
+        with self._condition:
+            return None if self._latest is None else self._latest.size
+
+    def supported_sizes(
+        self, timeout: float = default_probe_timeout_seconds
+    ) -> list[tuple[int, int]]:
+        """Return the standard sizes the camera accepts.
+
+        The first call tries every size of ``probe_sizes`` on the device,
+        which took about 6 s on the stage 0 laptop, and opens the camera
+        if needed; later calls return the stored result.
+
+        Args:
+            timeout: Longest wait for the probe in seconds.
+
+        Returns:
+            Accepted sizes as (width, height), smallest first.
+
+        Raises:
+            CameraUnavailableError: If the camera cannot be opened or the
+                probe does not finish in time.
+        """
+        deadline = time.monotonic() + timeout
+        with self._condition:
+            if self._supported_sizes is not None:
+                return list(self._supported_sizes)
+            self._last_request = self._clock()
+            self._probe_requested = True
+            self._start_thread_locked()
+            while self._supported_sizes is None:
+                self._check_thread_locked()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise CameraUnavailableError(
+                        f"resolution probe did not finish within {timeout} s"
+                    )
+                self._condition.wait(remaining)
+            return list(self._supported_sizes)
 
     def get_frame(self, timeout: float | None = None) -> CapturedFrame:
         """Return a frame read after this call started.
@@ -193,8 +259,7 @@ class Camera:
             self._start_thread_locked()
             wanted = self._sequence + 1
             while self._latest is None or self._latest.sequence < wanted:
-                if self._error is not None and not self._running:
-                    raise CameraUnavailableError(self._error)
+                self._check_thread_locked()
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise CameraUnavailableError(
@@ -211,6 +276,20 @@ class Camera:
             self._condition.notify_all()
         if thread is not None:
             thread.join(thread_join_seconds)
+
+    def _check_thread_locked(self) -> None:
+        """Raise the thread's error, or restart a thread that ended.
+
+        A thread that closed for idleness just as a request arrived ends
+        without an error; starting a new one keeps that request from
+        waiting until its timeout.
+        """
+        if self._running:
+            return
+        if self._error is not None:
+            raise CameraUnavailableError(self._error)
+        self._last_request = self._clock()
+        self._start_thread_locked()
 
     def _start_thread_locked(self) -> None:
         if self._running:
@@ -229,6 +308,8 @@ class Camera:
         failures = 0
         try:
             while device is not None and not self._should_stop():
+                if self._probe_pending():
+                    self._probe_sizes_on(device)
                 ok, image = device.read()
                 if ok and image is not None:
                     failures = 0
@@ -278,6 +359,37 @@ class Camera:
             self._device_open = True
         logger.info("camera opened in %.3f s", time.perf_counter() - started)
         return device
+
+    def _probe_pending(self) -> bool:
+        with self._condition:
+            return self._probe_requested
+
+    def _probe_sizes_on(self, device: CaptureDevice) -> None:
+        """Try each probe size on the device, then restore the mode."""
+        started = time.perf_counter()
+        original_width = device.get(cv2.CAP_PROP_FRAME_WIDTH)
+        original_height = device.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        accepted: list[tuple[int, int]] = []
+        for width, height in self._probe_sizes:
+            device.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+            device.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+            actual = (
+                round(device.get(cv2.CAP_PROP_FRAME_WIDTH)),
+                round(device.get(cv2.CAP_PROP_FRAME_HEIGHT)),
+            )
+            if actual == (width, height):
+                accepted.append(actual)
+        device.set(cv2.CAP_PROP_FRAME_WIDTH, original_width)
+        device.set(cv2.CAP_PROP_FRAME_HEIGHT, original_height)
+        logger.info(
+            "resolution probe took %.3f s: %s",
+            time.perf_counter() - started,
+            accepted,
+        )
+        with self._condition:
+            self._supported_sizes = accepted
+            self._probe_requested = False
+            self._condition.notify_all()
 
     def _should_stop(self) -> bool:
         with self._condition:
