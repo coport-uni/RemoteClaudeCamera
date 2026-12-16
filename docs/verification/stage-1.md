@@ -67,7 +67,8 @@ out\probe\synthetic_mjpg_avi.avi: OK, duration 3.000 s, thumbnail 2437 bytes
 ```
 
 `ffmpeg -v error -i <clip> -f null -` decodes both dshow clips with no
-errors. No person watched the clips in the player app itself.
+errors. The user then watched `dshow_mp4v_mp4.mp4` in the default
+Windows player and confirmed that it plays.
 
 ### Finding: file length follows the written frame rate
 

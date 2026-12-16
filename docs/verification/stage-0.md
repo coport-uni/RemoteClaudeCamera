@@ -22,7 +22,7 @@ Spec §6 stage 0. Run on the laptop.
 | `ffmpeg -list_devices true -f dshow -i dummy` | `"ASUS HD webcam" (video)` |
 | `ffmpeg -f dshow -list_options true -i video="ASUS HD webcam"` | See table below |
 | `ffmpeg -f dshow -video_size 1280x720 -i video="ASUS HD webcam" -frames:v 1 probe.jpg` | Saved, MJPEG 1280x720, opens. The command took 35.8 s wall time; OpenCV opens the same camera in 0.57 s (stage 1), so the delay is in ffmpeg's DirectShow setup |
-| Target readable at working distance | Not judged. The lid was tilted back and the camera showed the ceiling; at roughly 2 to 3 m the grille holes of the air conditioner and the perforations of the cable tray are distinct. No workbench target was in frame |
+| Target readable at working distance | See "Readability" below |
 
 Supported modes reported by DirectShow:
 
@@ -36,13 +36,31 @@ Supported modes reported by DirectShow:
 The camera has no 1920x1080 mode, so the spec default `CAM_WIDTH=1920`,
 `CAM_HEIGHT=1080` falls back to 1280x720 on this laptop.
 
+### Readability
+
+First photo: the lid was tilted back and the camera showed the ceiling,
+so the user moved the laptop to face the workbench. Second photo, taken
+with OpenCV DirectShow at 1280x720 after 5 warm-up frames:
+
+| Target | Approximate distance | Readable |
+|---|---|---|
+| "XR" marking on the impact driver, letters about 3 cm tall | 0.5 m | Yes |
+| "UR" logo on the robot arm joint | 1.5 m | Yes |
+| "APP" wall sign | 3 m | Yes |
+| Brand text on the driver battery, letters about 1 cm tall | 0.5 m | No |
+| Small print on the yellow sticker and box labels | 1 m | No |
+
+A 4x crop and resize of the small text (the same as `zoom=4`) adds no
+detail: 720p is the limit, and digital zoom cannot recover it. The
+built-in webcam identifies objects, their positions and large markings;
+it cannot read text of about 1 cm or smaller at 0.5 m or more.
+
+Whether that is enough is the open spec §9 decision "is the built-in
+webcam sufficient". If small text must be read, use an external USB
+webcam; the code then changes only `CAM_INDEX`.
+
 ### Status
 
 Passed on 2026-12-16: the photo was saved, and the maximum size and frame
-rate are recorded above (spec pass criterion). The capture ran with the
-user's approval in the session.
-
-Open: the readability of the real target. Judge it once the laptop is
-placed where it will watch the workbench, before stage 2 hardware checks.
-If small text or parts cannot be read there, decide on an external USB
-webcam (spec §9).
+rate are recorded above (spec pass criterion). Photos were taken with the
+user's approval; the user moved the laptop for the second one.
