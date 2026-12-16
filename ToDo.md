@@ -94,3 +94,19 @@ Request: continue with spec §6 stage 4.
 - [x] Hardware: killing the server while recording, then restarting, moves the unfinished file to `incomplete/`
 - [x] Record `docs/verification/stage-4.md`
 - [x] Answer the user's question on focus: fixed focus, no focus control in DirectShow
+
+## 7. wincam stage 5: command-line client cam.py (2026-12-16)
+
+Request: continue with spec §6 stage 5.
+
+- [x] `tools/cam.py`: the 10 commands of spec §8 with the Python standard library only
+- [x] `CAM_URL` and `CAM_TOKEN` from the environment; `--url` overrides once
+- [x] Exit codes 0 to 7 of spec §8; one-line errors on stderr; 10 s connect timeout
+- [x] Never overwrite an output file: save under a numbered new name
+- [x] Tests against a real HTTP server with a fake camera; a check that only standard-library modules are imported
+- [x] Laptop: the 10 commands end with exit code 0 and leave their result files
+- [x] Laptop: server off gives exit code 3 and one line within 10 s
+- [x] Laptop: wrong token gives exit code 4
+- [x] Laptop: `record out/clip.mp4 --seconds 5` starts, waits, stops and downloads
+- [x] Laptop: an existing output file is kept and the new one gets a numbered name
+- [x] Record `docs/verification/stage-5.md`
