@@ -8,6 +8,7 @@ Debug scripts and one-off experiments (common rules §3). Not part of CI.
 | `mf_playback_check.ps1` | Stage 1: decode one frame of each clip through Windows Media Foundation (`MediaComposition.GetThumbnailAsync`) | Windows PowerShell 5.1 hides `Add` on projected WinRT lists; call it through `ICollection[T]`. Check the script with a known-good H.264 clip first: the first version failed on every file |
 | `stage2_timing_idle.py` | Stage 2: capture time with the camera closed and open, and idle close | Open-camera capture is about 0.013 s, closed about 2 s. DirectShow lets a second process read frames while this one holds the webcam, so "another process can open it" does not prove release; use `Camera.is_open` and the LED |
 | `stage2_clock_led.py` | Stage 2: two photos of a seconds clock 5 s apart with the camera open, then the LED turning off at idle close | Needs a person holding a clock and watching the LED |
+| `stage4_gap_check.py` | Stage 4: count runs of identical consecutive frames in a recording | Real frames differ by about 1.0 mean pixel value, repeated ones by about 0.001; the first version of the recorder froze the first 1.1 s while the camera opened |
 
 ## Rerunning check 10
 

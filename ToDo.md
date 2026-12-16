@@ -73,3 +73,24 @@ written after the work had started; the branch was cut late too.
 - [x] `curl /health` 200; `/capture` 401 without token; 200 and `FF D8` with token
 - [x] `max_width=640` gives width 640; `zoom=2` shows the centre; `zoom=9` gives 422
 - [x] Record `docs/verification/stage-3.md`
+
+## 6. wincam stage 4: recording and file management (2026-12-16)
+
+Request: continue with spec §6 stage 4.
+
+- [x] `wincam/storage.py`: name rules, list, size limit, archive, move unfinished files to `incomplete/`
+- [x] `wincam/recorder.py`: recording thread that writes frames by elapsed time (stage 1 finding), auto stop at `max_seconds`
+- [x] `wincam/app.py`: `/record/start`, `/record/stop`, `/record/status`, `/recordings`, `/recordings/{name}`, `/recordings/{name}/archive`; `/health` shows `recording`
+- [x] Unit tests (storage, recorder timing with a fake clock) and integration tests for the six routes
+- [x] Hardware: start 201, status recording true, stop after 10 s 200
+- [x] Hardware: `ffprobe` length of that file is 9 to 11 s
+- [x] Hardware: the downloaded file plays (laptop: Media Foundation decode; other machine in stage 6)
+- [x] Hardware: `max_seconds=5` stops by itself
+- [x] Hardware: `/capture` during recording is 200 and the file has no gap
+- [x] Hardware: start while recording and stop while idle are 409
+- [x] Hardware: `CAM_STORAGE_LIMIT_MB=1` gives 507
+- [x] Hardware: `/recordings/..%2F.env` gives 400
+- [x] Hardware: archive removes the file from the list and puts it in `archive/`
+- [x] Hardware: killing the server while recording, then restarting, moves the unfinished file to `incomplete/`
+- [x] Record `docs/verification/stage-4.md`
+- [x] Answer the user's question on focus: fixed focus, no focus control in DirectShow

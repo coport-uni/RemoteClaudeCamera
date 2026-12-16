@@ -44,27 +44,33 @@ def make_gradient() -> Frame:
     return image
 
 
-def build_settings(auth_token: str = token) -> Settings:
-    return Settings(_env_file=None, auth_token=auth_token, name="bench")
+def build_settings(record_dir: Path, auth_token: str = token) -> Settings:
+    return Settings(
+        _env_file=None,
+        auth_token=auth_token,
+        name="bench",
+        record_dir=record_dir,
+    )
 
 
-def build_client(device: FakeCapture) -> Iterator[TestClient]:
+def build_client(device: FakeCapture, record_dir: Path) -> Iterator[TestClient]:
     camera = Camera(FakeCaptureFactory(device), warmup_frames=1)
-    with TestClient(create_app(camera, build_settings())) as client:
+    app = create_app(camera, build_settings(record_dir))
+    with TestClient(app) as client:
         yield client
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def client(tmp_path: Path) -> Iterator[TestClient]:
     device = FakeCapture(
         size=camera_size, modes=camera_modes, background=make_gradient()
     )
-    yield from build_client(device)
+    yield from build_client(device, tmp_path / "recordings")
 
 
 @pytest.fixture
-def broken_client() -> Iterator[TestClient]:
-    yield from build_client(FakeCapture(opened=False))
+def broken_client(tmp_path: Path) -> Iterator[TestClient]:
+    yield from build_client(FakeCapture(opened=False), tmp_path / "recordings")
 
 
 def auth(value: str = token) -> dict[str, str]:
@@ -184,10 +190,12 @@ def test_camera_info_failure_is_503(broken_client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("weak_token", ["", "abc"])
-def test_app_refuses_to_start_without_a_valid_token(weak_token: str) -> None:
+def test_app_refuses_to_start_without_a_valid_token(
+    weak_token: str, tmp_path: Path
+) -> None:
     camera = Camera(FakeCaptureFactory())
     with pytest.raises(InvalidTokenError):
-        create_app(camera, build_settings(weak_token))
+        create_app(camera, build_settings(tmp_path, weak_token))
 
 
 def test_server_exits_with_a_message_without_token(
