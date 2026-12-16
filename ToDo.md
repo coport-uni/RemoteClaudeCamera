@@ -57,3 +57,19 @@ webcam without asking first.
 - [x] Hardware: another app holding the camera gives `CAMERA_UNAVAILABLE` without hanging (the webcam is shared, so exercised with a missing `CAM_INDEX`)
 - [x] Hardware: after `CAM_IDLE_CLOSE_SECONDS` the camera closes (LED off) and the next snap works (LED reported off by the user)
 - [x] Record capture time with the camera open and closed (`docs/verification/stage-2.md`)
+
+## 5. wincam stage 3: REST server and photos (2026-12-16)
+
+Request: continue with spec §6 stage 3. This entry and the issue were
+written after the work had started; the branch was cut late too.
+
+- [x] `wincam/security.py`: token check (64+ hex characters), constant-time Bearer comparison
+- [x] `wincam/make_token.py`: add `CAM_AUTH_TOKEN` to `.env` without printing it
+- [x] `wincam/app.py`: `/health`, `/camera`, `/capture`, `{"error", "code"}` errors, access log
+- [x] `wincam/__main__.py`: `python -m wincam`, exits with a message without a token
+- [x] `wincam/camera.py`: resolution probe on first `/camera`; fix the idle-close race
+- [x] `uv run pytest tests/integration` passes
+- [x] Server without `CAM_AUTH_TOKEN` exits with a message
+- [x] `curl /health` 200; `/capture` 401 without token; 200 and `FF D8` with token
+- [x] `max_width=640` gives width 640; `zoom=2` shows the centre; `zoom=9` gives 422
+- [x] Record `docs/verification/stage-3.md`

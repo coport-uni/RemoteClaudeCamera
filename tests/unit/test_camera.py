@@ -211,3 +211,65 @@ def test_close_releases_the_device(
     camera.close()
     assert not camera.is_open
     assert factory.opened[0].released
+
+
+laptop_modes = ((640, 480), (1280, 720))
+release_delay_seconds = 0.2
+
+
+def test_probe_lists_accepted_sizes_and_restores_the_mode(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    device = FakeCapture(size=(1280, 720), modes=laptop_modes)
+    camera = build_camera(FakeCaptureFactory(device), clock)
+    cameras.append(camera)
+    assert camera.supported_sizes() == list(laptop_modes)
+    assert device.size == (1280, 720)
+    assert camera.get_frame().size == (1280, 720)
+
+
+def test_probe_runs_once(clock: FakeClock, cameras: list[Camera]) -> None:
+    device = FakeCapture(size=(1280, 720), modes=laptop_modes)
+    camera = build_camera(FakeCaptureFactory(device), clock)
+    cameras.append(camera)
+    camera.supported_sizes()
+    sets_after_first_probe = device.set_count
+    assert camera.supported_sizes() == list(laptop_modes)
+    assert device.set_count == sets_after_first_probe
+
+
+def test_probe_reports_a_camera_that_cannot_open(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    factory = FakeCaptureFactory(FakeCapture(opened=False))
+    camera = build_camera(factory, clock)
+    cameras.append(camera)
+    with pytest.raises(CameraUnavailableError):
+        camera.supported_sizes()
+
+
+def test_last_frame_size_is_known_after_a_frame(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    camera = build_camera(FakeCaptureFactory(), clock)
+    cameras.append(camera)
+    assert camera.last_frame_size is None
+    frame = camera.get_frame()
+    assert camera.last_frame_size == frame.size
+
+
+def test_request_during_idle_close_still_gets_a_frame(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    slow_release = FakeCapture(release_delay_seconds=release_delay_seconds)
+    camera = build_camera(FakeCaptureFactory(slow_release), clock)
+    cameras.append(camera)
+    camera.get_frame()
+    clock.advance(idle_close_seconds)
+    # The thread sees the idle time within one read and then spends
+    # release_delay_seconds in release(); this request arrives during it.
+    time.sleep(release_delay_seconds / 4)
+    assert camera.is_open
+    started = time.monotonic()
+    camera.get_frame(timeout=fast_failure_seconds)
+    assert time.monotonic() - started < fast_failure_seconds

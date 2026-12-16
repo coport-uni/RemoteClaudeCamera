@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+import cv2
 import numpy as np
 
 from wincam.imaging import Frame
@@ -20,9 +21,21 @@ default_read_delay_seconds = 0.002
 byte_range = 256
 
 
-def make_numbered_frame(number: int) -> Frame:
-    """Build a small frame whose first three bytes encode ``number``."""
-    frame = np.zeros((frame_height, frame_width, 3), dtype=np.uint8)
+def make_numbered_frame(
+    number: int,
+    size: tuple[int, int] = (frame_width, frame_height),
+    background: Frame | None = None,
+) -> Frame:
+    """Build a frame whose first three bytes encode ``number``.
+
+    The rest of the frame is black, or a copy of ``background`` when one
+    of the right size is given.
+    """
+    width, height = size
+    if background is not None and background.shape[:2] == (height, width):
+        frame = background.copy()
+    else:
+        frame = np.zeros((height, width, 3), dtype=np.uint8)
     frame[0, 0] = [
         number % byte_range,
         number // byte_range % byte_range,
@@ -46,6 +59,12 @@ class FakeCapture:
             ``None`` never fails.
         read_delay_seconds: Real time each read takes, standing in for
             the camera's frame interval.
+        size: Width and height of the frames.
+        modes: Sizes the device accepts through ``set``; the frame
+            size is always one of them.
+        release_delay_seconds: Real time ``release`` takes, to hold the
+            camera thread inside its shutdown.
+        background: Image the frames show behind their number.
     """
 
     def __init__(
@@ -53,12 +72,22 @@ class FakeCapture:
         opened: bool = True,
         good_reads: int | None = None,
         read_delay_seconds: float = default_read_delay_seconds,
+        size: tuple[int, int] = (frame_width, frame_height),
+        modes: tuple[tuple[int, int], ...] | None = None,
+        release_delay_seconds: float = 0.0,
+        background: Frame | None = None,
     ) -> None:
         self.opened = opened
         self.good_reads = good_reads
         self.read_delay_seconds = read_delay_seconds
+        self.size = size
+        self.modes = (size,) if modes is None else modes
+        self.requested = list(size)
         self.read_count = 0
+        self.set_count = 0
         self.released = False
+        self.release_delay_seconds = release_delay_seconds
+        self.background = background
 
     def isOpened(self) -> bool:  # noqa: N802 -- OpenCV method name.
         """Return whether opening succeeded."""
@@ -70,14 +99,35 @@ class FakeCapture:
         self.read_count += 1
         if self.good_reads is not None and self.read_count > self.good_reads:
             return False, None
-        return True, make_numbered_frame(self.read_count)
+        return True, make_numbered_frame(
+            self.read_count, self.size, self.background
+        )
 
     def get(self, property_id: int) -> float:
-        """Return 0 for every property, as OpenCV does when unknown."""
+        """Return the frame size, or 0 for other properties."""
+        if property_id == cv2.CAP_PROP_FRAME_WIDTH:
+            return float(self.size[0])
+        if property_id == cv2.CAP_PROP_FRAME_HEIGHT:
+            return float(self.size[1])
         return 0.0
+
+    def set(self, property_id: int, value: float) -> bool:
+        """Switch to the requested size if it is one of the modes."""
+        self.set_count += 1
+        if property_id == cv2.CAP_PROP_FRAME_WIDTH:
+            self.requested[0] = round(value)
+        elif property_id == cv2.CAP_PROP_FRAME_HEIGHT:
+            self.requested[1] = round(value)
+        else:
+            return False
+        wanted = (self.requested[0], self.requested[1])
+        if wanted in self.modes:
+            self.size = wanted
+        return True
 
     def release(self) -> None:
         """Mark the device as closed."""
+        time.sleep(self.release_delay_seconds)
         self.released = True
 
 
