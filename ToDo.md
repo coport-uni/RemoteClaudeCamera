@@ -16,6 +16,19 @@ Request: create the public `RemoteClaudeCamera` repository following
 - [x] Create the public GitHub repository and push `main`
 - [x] Register this task as a GitHub issue (#1)
 
+## 2. wincam stage 0 and stage 1 (2026-12-16)
+
+Request: develop wincam following `docs/design/wincam_spec_2026_12_16.pdf`.
+Stages run in order; each starts only after the previous one passes.
+
+- [x] Stage 0: record tool versions and camera modes (`docs/verification/stage-0.md`)
+- [ ] Stage 0: capture `probe.jpg` with ffmpeg and check readability (person at laptop)
+- [x] Stage 1: add `pyproject.toml` (uv, FastAPI, OpenCV headless, pytest, ruff, mypy)
+- [x] Stage 1: write `utils/scripts/probe_camera.py`; `--writer-only` run passes
+- [ ] Stage 1: run the probe on the webcam for dshow and msmf (person at laptop)
+- [ ] Stage 1: play the 3-second clips in the Windows player
+- [ ] Stage 1: fix `CAM_BACKEND`, `CAM_WARMUP_FRAMES`, codec and extension from the measurements
+
 ## 3. Setup checks 7-10 in a new session (2026-12-16)
 
 Request: run setup manual §7 checks 7-10 in a new Claude Code session.
