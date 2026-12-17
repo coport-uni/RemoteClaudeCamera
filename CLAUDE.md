@@ -53,5 +53,33 @@ through `tools/cam.py`. The full specification is
 
 ## Camera
 
-The camera section for client machines is written in stage 7
-(spec §8). Until then, the camera is not available to Claude Code.
+A remote camera watches the workbench. Use it whenever you need to see
+the state of the hardware. Run the commands from the repository root
+with `python3` (on Windows, `python`). Each command prints the path it
+saved; read that path, because an existing file is never overwritten
+and the new one may be named `snap_1.jpg`.
+
+- Photo: `python3 tools/cam.py snap out/cam/snap.jpg`, then read the
+  file
+- Small objects or text: add `--zoom 2` first, and go up to `--zoom 4`
+- Watching a change: `python3 tools/cam.py series out/cam/series
+  --count 5 --interval 2`, then read the photos in order. You cannot
+  watch video, so judge changes from photos
+- Recording: `python3 tools/cam.py record out/cam/clip.mp4 --seconds 10`
+- Status: `python3 tools/cam.py health`
+
+Rules
+
+- You do not need to ask the user before taking a photo.
+- Record only when the user asks for a recording.
+- Exit code 3 (server unreachable) or 4 (authentication failed): do
+  not retry; tell the user.
+- Exit code 2 (usage error): fix the command and run it once more.
+- Exit code 5 (camera unavailable): retry once, then tell the user.
+- Exit code 6 (conflict, such as already recording): check
+  `python3 tools/cam.py status` before deciding.
+- Exit code 7 (server storage full) or 1 (other error): tell the user.
+- If a photo is dark or blurry, say so first.
+- Never delete files, on the server or locally. To tidy the server, use
+  `python3 tools/cam.py archive <name>`.
+- The camera's position and what it shows are in `CLAUDE.local.md`.
