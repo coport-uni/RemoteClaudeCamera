@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from wincam import imaging
 from wincam.imaging import (
     Frame,
     crop_center,
@@ -99,3 +100,32 @@ def test_higher_quality_gives_a_larger_file() -> None:
 def test_quality_out_of_range_is_rejected(quality: int) -> None:
     with pytest.raises(ValueError):
         encode_jpeg(make_coordinate_frame(), quality)
+
+
+def test_parse_region() -> None:
+    region = imaging.parse_region("0.25,0.5,0.5,0.25")
+    assert region == imaging.Region(0.25, 0.5, 0.5, 0.25)
+    assert region.describe() == "0.25,0.5,0.5,0.25"
+
+
+@pytest.mark.parametrize(
+    "text", ["1,2", "a,b,c,d", "0,0,0,0.5", "-0.1,0,0.5,0.5", "0.6,0,0.5,0.5"]
+)
+def test_parse_region_rejects(text: str) -> None:
+    with pytest.raises(ValueError):
+        imaging.parse_region(text)
+
+
+def test_crop_region_takes_that_part() -> None:
+    values = np.arange(100 * 200 * 3, dtype=np.uint32).reshape(100, 200, 3)
+    frame: Frame = (values % 256).astype(np.uint8)
+    region = imaging.Region(0.25, 0.5, 0.5, 0.25)
+    cropped = imaging.crop_region(frame, region)
+    assert cropped.shape == (25, 100, 3)
+    assert np.array_equal(cropped, frame[50:75, 50:150])
+
+
+def test_crop_region_refuses_tiny_parts() -> None:
+    frame = np.zeros((100, 200, 3), dtype=np.uint8)
+    with pytest.raises(ValueError):
+        imaging.crop_region(frame, imaging.Region(0, 0, 0.05, 0.05))

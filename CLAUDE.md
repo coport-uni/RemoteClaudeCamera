@@ -73,6 +73,30 @@ overwritten and the new one may be named `snap_1.jpg`.
 - Recording: `python3 tools/cam.py record out/cam/clip.mp4 --seconds 10`
 - Status: `python3 tools/cam.py health`
 
+Reviewing a recording. You cannot watch the mp4, so look at frames
+the server picks from it. Use the server name that `record` printed
+(`rec_YYYYMMDD_HHMMSS.mp4`) or one from `python3 tools/cam.py list`:
+
+- Overview: `python3 tools/cam.py sheet <name> out/cam/sheet.jpg`, then
+  read the sheet: 8 evenly spaced frames in a grid, the time of each
+  frame in its corner
+- What changed and when: add `--mode change`. The sheet then shows the
+  first frame and the moments of most change, each with a `change=`
+  score; a still scene stays under about 2, movement scores clearly
+  more
+- Something small or off center, such as a screen or a label: find it
+  on the sheet first, then add `--region left,top,width,height` to
+  `sheet` or `frames`, as fractions of the picture (for example
+  `--region 0.4,0.55,0.2,0.25` for a screen a little below the
+  middle). The frames show only that part, larger, and the change
+  scores are measured inside it. `--zoom 2` crops the center instead
+- Details: `python3 tools/cam.py frames <name> out/cam/frames --start 3
+  --end 5 --count 6` saves full-size frames of that time range and
+  prints one line per frame with its time; read those files
+- Say which frames and times your account is based on, and that the
+  frames are samples: something shorter than the gap between two
+  frames can be missed
+
 Rules
 
 - You do not need to ask the user before taking a photo.
@@ -85,6 +109,8 @@ Rules
   `python3 tools/cam.py status` before deciding.
 - Exit code 7 (server storage full) or 1 (other error): tell the user.
 - If a photo is dark or blurry, say so first.
+- Answer in the language the user writes in, even though these notes
+  are in English.
 - Never delete files, on the server or locally. To tidy the server, use
   `python3 tools/cam.py archive <name>`.
 - The camera's position and what it shows are in `CLAUDE.local.md`.

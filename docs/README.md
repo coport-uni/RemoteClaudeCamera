@@ -14,4 +14,4 @@ Read this table first and open only the documents you need.
 | `hardware/` | Datasheets and manuals, one subfolder per device |
 | `reference/` | Protocol, library and tool references, one subfolder per topic |
 | `design/` | Designs this project made |
-| `verification/` | Stage-by-stage verification records (`stage-N.md`) |
+| `verification/` | Stage-by-stage verification records (`stage-N.md`) and feature checks such as `recording-frames.md` |

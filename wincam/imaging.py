@@ -6,6 +6,8 @@ tests can check them with synthetic frames.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import cv2
 import numpy as np
 import numpy.typing as npt
@@ -16,6 +18,81 @@ min_zoom = 1.0
 max_zoom = 4.0
 min_quality = 1
 max_quality = 100
+# A region must keep at least this many pixels each way.
+min_region_pixels = 16
+# Fractions such as 0.7 + 0.3 may add up to a hair over 1.
+region_tolerance = 1e-6
+region_parts = 4
+
+
+@dataclass(frozen=True)
+class Region:
+    """Part of a picture, as fractions of its width and height.
+
+    Fractions keep a region valid for any picture size, so the same
+    value works on a contact sheet cell and on the full frame.
+    """
+
+    left: float
+    top: float
+    width: float
+    height: float
+
+    def validate(self) -> None:
+        """Raise ValueError unless the region lies inside the picture."""
+        if not (0 <= self.left < 1 and 0 <= self.top < 1):
+            raise ValueError("region left and top must be 0 to below 1")
+        if not (0 < self.width <= 1 and 0 < self.height <= 1):
+            raise ValueError("region width and height must be above 0 to 1")
+        if (
+            self.left + self.width > 1 + region_tolerance
+            or self.top + self.height > 1 + region_tolerance
+        ):
+            raise ValueError("region reaches past the edge of the picture")
+
+    def describe(self) -> str:
+        """The region as ``left,top,width,height``."""
+        return f"{self.left:g},{self.top:g},{self.width:g},{self.height:g}"
+
+
+def parse_region(text: str) -> Region:
+    """Read ``left,top,width,height`` fractions, such as ``0.4,0.5,0.2,0.3``.
+
+    Raises:
+        ValueError: If the text is not four numbers or the region does
+            not lie inside the picture.
+    """
+    parts = text.split(",")
+    if len(parts) != region_parts:
+        raise ValueError(f"region needs left,top,width,height: {text!r}")
+    left, top, width, height = (float(part) for part in parts)
+    region = Region(left, top, width, height)
+    region.validate()
+    return region
+
+
+def crop_region(frame: Frame, region: Region) -> Frame:
+    """Cut a region out of a frame.
+
+    Returns:
+        A view of the region; no pixels are copied.
+
+    Raises:
+        ValueError: If the region is invalid or smaller than 16 pixels
+            in either direction on this frame.
+    """
+    region.validate()
+    height, width = frame.shape[:2]
+    left = round(region.left * width)
+    top = round(region.top * height)
+    right = min(width, round((region.left + region.width) * width))
+    bottom = min(height, round((region.top + region.height) * height))
+    if right - left < min_region_pixels or bottom - top < min_region_pixels:
+        raise ValueError(
+            f"region is under {min_region_pixels} px on a {width}x{height}"
+            " picture"
+        )
+    return frame[top:bottom, left:right]
 
 
 def crop_center(frame: Frame, zoom: float) -> Frame:

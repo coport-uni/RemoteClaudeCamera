@@ -23,11 +23,13 @@ from __future__ import annotations
 
 import argparse
 import http.client
+import io
 import json
 import os
 import sys
 import time
 import urllib.parse
+import zipfile
 from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
@@ -54,6 +56,8 @@ max_numbered_names = 10000
 # without the space.
 token_first_char = "!"
 token_last_char = "~"
+default_frame_count = 8
+zip_index_name = "index.json"
 
 status_exit_codes: dict[int, int] = {
     HTTPStatus.BAD_REQUEST: exit_usage_error,
@@ -369,6 +373,66 @@ def command_fetch(client: Client, arguments: argparse.Namespace) -> None:
     print(f"{path} {path.stat().st_size} bytes")
 
 
+def frame_query(arguments: argparse.Namespace, width_name: str) -> str:
+    """Build the query string of ``/sheet`` and ``/frames``."""
+    parameters: dict[str, str] = {
+        "count": str(arguments.count),
+        "mode": arguments.mode,
+    }
+    for key in ("start", "end", "zoom", "region"):
+        value = getattr(arguments, key)
+        if value is not None:
+            parameters[key] = str(value)
+    if arguments.width is not None:
+        parameters[width_name] = str(arguments.width)
+    return "?" + urllib.parse.urlencode(parameters)
+
+
+def recording_path(name: str, route: str) -> str:
+    return f"/recordings/{urllib.parse.quote(name, safe='')}/{route}"
+
+
+def command_sheet(client: Client, arguments: argparse.Namespace) -> None:
+    """Save one JPEG with frames of a recording in a labelled grid."""
+    query = frame_query(arguments, "width")
+    content = client.get_bytes(recording_path(arguments.name, "sheet") + query)
+    path = save(arguments.file, content)
+    print(f"{path} {path.stat().st_size} bytes")
+
+
+def command_frames(client: Client, arguments: argparse.Namespace) -> None:
+    """Save frames of a recording as JPEGs, one line per frame."""
+    query = frame_query(arguments, "max_width")
+    content = client.get_bytes(recording_path(arguments.name, "frames") + query)
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            index = json.loads(archive.read(zip_index_name))
+            images = {
+                entry["file"]: archive.read(entry["file"])
+                for entry in index["frames"]
+            }
+    except (zipfile.BadZipFile, KeyError, ValueError) as error:
+        raise CamError(
+            exit_other_error, "the server sent a broken frames archive"
+        ) from error
+    folder: Path = arguments.folder
+    for entry in index["frames"]:
+        file_name = entry["file"]
+        # Names come from the server; refuse any that would leave the
+        # folder.
+        if Path(file_name).name != file_name:
+            raise CamError(exit_other_error, f"bad file name {file_name!r}")
+        path = save(folder / file_name, images[file_name])
+        line = f"{path} t={entry['seconds']:.3f}s"
+        if entry.get("change") is not None:
+            line += f" change={entry['change']:.1f}"
+        print(line)
+    print(
+        f"{len(index['frames'])} frames of {index['recording']},"
+        f" {index['duration']:.3f} s, mode {index['mode']}"
+    )
+
+
 def command_archive(client: Client, arguments: argparse.Namespace) -> None:
     """Move one recording into the server's archive folder."""
     quoted = urllib.parse.quote(arguments.name, safe="")
@@ -421,9 +485,40 @@ def build_parser() -> Parser:
     fetch.add_argument("name")
     fetch.add_argument("file", type=Path)
 
+    sheet = commands.add_parser(
+        "sheet", help="one JPEG with frames of a recording"
+    )
+    sheet.add_argument("name")
+    sheet.add_argument("file", type=Path)
+    add_frame_options(sheet, "width of the whole sheet in pixels")
+
+    frames = commands.add_parser("frames", help="frames of a recording")
+    frames.add_argument("name")
+    frames.add_argument("folder", type=Path)
+    add_frame_options(frames, "largest width of each frame in pixels")
+
     archive = commands.add_parser("archive", help="archive a recording")
     archive.add_argument("name")
     return parser
+
+
+def add_frame_options(
+    command: argparse.ArgumentParser, width_help: str
+) -> None:
+    """Options shared by ``sheet`` and ``frames``."""
+    command.add_argument("--count", type=int, default=default_frame_count)
+    command.add_argument(
+        "--mode", choices=("uniform", "change"), default="uniform"
+    )
+    command.add_argument("--start", type=float, help="first second")
+    command.add_argument("--end", type=float, help="last second")
+    command.add_argument("--width", type=int, help=width_help)
+    command.add_argument("--zoom", type=float, help="centre zoom, 1 to 4")
+    command.add_argument(
+        "--region",
+        help="part of the picture as left,top,width,height fractions,"
+        " such as 0.4,0.5,0.2,0.3",
+    )
 
 
 handlers: dict[str, Callable[[Client, argparse.Namespace], None]] = {
@@ -436,6 +531,8 @@ handlers: dict[str, Callable[[Client, argparse.Namespace], None]] = {
     "status": command_status,
     "list": command_list,
     "fetch": command_fetch,
+    "sheet": command_sheet,
+    "frames": command_frames,
     "archive": command_archive,
 }
 

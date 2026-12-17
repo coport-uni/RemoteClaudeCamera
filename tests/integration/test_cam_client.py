@@ -16,6 +16,13 @@ import pytest
 import uvicorn
 
 from tests.fakes import FakeCapture, FakeCaptureFactory, wait_until
+from tests.videos import (
+    event_frames,
+    square_appears,
+    square_disappears,
+    video_fps,
+    write_video,
+)
 from wincam.app import create_app
 from wincam.camera import Camera
 from wincam.config import Settings
@@ -30,6 +37,7 @@ frame_size = (64, 48)
 server_start_seconds = 10.0
 series_count = 3
 default_limit_mb = 100
+event_name = "rec_20261217_120000.mp4"
 
 
 def load_cam() -> ModuleType:
@@ -178,6 +186,42 @@ def test_list_fetch_and_archive(
     assert run("fetch", name, str(tmp_path / "gone.mp4")) == (
         cam.exit_other_error
     )
+
+
+def test_sheet_and_frames(
+    record_dir: Path,
+    url: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    write_video(record_dir / event_name, event_frames())
+    sheet = tmp_path / "sheet.jpg"
+    assert run("sheet", event_name, str(sheet)) == cam.exit_success
+    assert sheet.read_bytes()[:2] == jpeg_start_marker
+    capsys.readouterr()
+    folder = tmp_path / "frames"
+    code = run(
+        "frames", event_name, str(folder), "--count", "3", "--mode", "change"
+    )
+    assert code == cam.exit_success
+    lines = capsys.readouterr().out.strip().splitlines()
+    frame_lines = [line for line in lines if ".jpg" in line]
+    expected_seconds = [
+        0.0,
+        square_appears / video_fps,
+        square_disappears / video_fps,
+    ]
+    assert len(frame_lines) == len(expected_seconds)
+    for line, seconds in zip(frame_lines, expected_seconds, strict=True):
+        path = Path(line.split()[0])
+        assert path.read_bytes()[:2] == jpeg_start_marker
+        assert f"t={seconds:.3f}s" in line
+        assert "change=" in line
+    # Running again keeps the first files and writes numbered new ones.
+    assert run(
+        "frames", event_name, str(folder), "--count", "3", "--zoom", "2"
+    ) == (cam.exit_success)
+    assert len(list(folder.glob("*.jpg"))) == 2 * len(expected_seconds)
 
 
 def test_bad_name_is_a_usage_error(url: str, tmp_path: Path) -> None:
