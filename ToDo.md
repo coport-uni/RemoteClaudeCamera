@@ -186,3 +186,15 @@ Code session transcripts that it understands a recording as intended.
 - [x] Fix: a change right after the start was dropped by the minimum gap (found in S3)
 - [x] Fix the flaky recorder stop test (1 in 15 failures, half-frame race)
 - [ ] Open: replies in English to Korean requests in 3 of 5 runs; the language rule worked in 1 of 2 runs
+
+## 11. README Quick Start for both machines (2026-12-17)
+
+Request: in the GitHub README, the Quick Start must cover how to set up
+this laptop as the camera server and how to connect a local Claude Code
+machine to it.
+
+- [x] README: summary, demo media, Quick Start part 1 (laptop: install, token, CAM_HOST, firewall, start, check)
+- [x] README: Quick Start part 2 (Claude Code machine: clone, `.claude/settings.local.json`, `CLAUDE.local.md`, first request)
+- [x] README: how it works, cam.py commands, troubleshooting by exit code, layout, status
+- [x] Check every command on a fresh clone: laptop part on the laptop, client part on the container
+- [x] Demo image chosen with the user (the repository is public): option 1, the robot workbench contact sheet
