@@ -179,9 +179,14 @@ def test_stop_closes_the_file_at_the_elapsed_time(
     )
     recorder.start(max_seconds, fps, max_width)
     assert wait_until(lambda: bool(writers))
-    elapsed = 1.25
+    # The recording thread may or may not run one more step between the
+    # clock moving and stop(). At 1.25 s the step writes the 13 frames
+    # started by then while stop() alone rounds 12.5 down to 12, so the
+    # test failed about once in 15 runs. At 1.27 s both give 13.
+    elapsed = 1.27
     clock.advance(elapsed)
     result = recorder.stop()
+    assert frames_due(elapsed, fps) == final_frame_count(elapsed, fps)
     assert result.frames == final_frame_count(elapsed, fps)
     assert result.seconds == pytest.approx(result.frames / fps)
     assert writers[0].released
