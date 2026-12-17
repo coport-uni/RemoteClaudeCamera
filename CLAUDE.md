@@ -16,9 +16,17 @@ through `tools/cam.py`. The full specification is
 ## Development model
 
 - Server code is written and verified on the laptop itself, by the
-  Claude Code session running on the laptop. Do not use SSH; do not
-  install OpenSSH Server.
-- The only network path between the two machines is HTTP port 8579.
+  Claude Code session running on the laptop. Nobody connects to the
+  laptop over SSH; do not install OpenSSH Server on it.
+- Exception (user decision, 2026-12-17): for stage 6 and later checks,
+  the laptop session may log in to the client machine (a Docker
+  container) over SSH with the key `~/.ssh/remoteclaudecamera_ed25519`
+  and run `tools/cam.py` there. This SSH session is only a test
+  harness: the camera traffic still goes from the client to the laptop
+  on HTTP port 8579, and the client gets its code from GitHub. The
+  login details are in `.env` (`REMOTE_SSH_*`); never print them.
+- The only network path from the client machine to the laptop is HTTP
+  port 8579.
 - Code moves between machines through the GitHub remote only.
 - Work proceeds in the spec's stages 0 to 8. A stage starts only after
   every pass criterion of the previous stage is met. Record each stage in

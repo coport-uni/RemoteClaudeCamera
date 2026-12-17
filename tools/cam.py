@@ -50,6 +50,10 @@ status_poll_seconds = 0.5
 record_grace_seconds = 15.0
 min_series_count = 1
 max_numbered_names = 10000
+# Characters an HTTP header value can carry safely: printable ASCII
+# without the space.
+token_first_char = "!"
+token_last_char = "~"
 
 status_exit_codes: dict[int, int] = {
     HTTPStatus.BAD_REQUEST: exit_usage_error,
@@ -70,6 +74,27 @@ class CamError(Exception):
         self.message = message
 
 
+def clean_token(token: str) -> str:
+    """Strip surrounding whitespace and check the token can be sent.
+
+    A token pasted or piped on Windows often ends in ``\\r``; http.client
+    then rejects the header and quotes it, token included, in the error.
+
+    Raises:
+        CamError: If the token is empty or has characters other than
+            printable ASCII. The message never contains the token.
+    """
+    cleaned = token.strip()
+    if not cleaned:
+        raise CamError(exit_auth_failed, "CAM_TOKEN is not set")
+    if not all(token_first_char <= char <= token_last_char for char in cleaned):
+        raise CamError(
+            exit_auth_failed,
+            "CAM_TOKEN has spaces or control characters; copy it again",
+        )
+    return cleaned
+
+
 class Client:
     """Minimal HTTP client for the wincam API.
 
@@ -80,7 +105,7 @@ class Client:
 
     def __init__(self, base_url: str, token: str) -> None:
         self.base_url = base_url.rstrip("/")
-        self.token = token
+        self.token = clean_token(token)
         parts = urllib.parse.urlsplit(self.base_url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise CamError(
@@ -144,6 +169,12 @@ class Client:
                     exit_unreachable,
                     f"lost the connection to {self.base_url}: {error}",
                 ) from error
+            except ValueError:
+                # http.client puts the rejected header value, which may
+                # be the token, into this message; never show it.
+                raise CamError(
+                    exit_other_error, "could not build the HTTP request"
+                ) from None
         finally:
             connection.close()
         if response.status >= HTTPStatus.BAD_REQUEST:

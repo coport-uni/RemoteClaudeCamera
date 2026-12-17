@@ -9,6 +9,7 @@ Debug scripts and one-off experiments (common rules §3). Not part of CI.
 | `stage2_timing_idle.py` | Stage 2: capture time with the camera closed and open, and idle close | Open-camera capture is about 0.013 s, closed about 2 s. DirectShow lets a second process read frames while this one holds the webcam, so "another process can open it" does not prove release; use `Camera.is_open` and the LED |
 | `stage2_clock_led.py` | Stage 2: two photos of a seconds clock 5 s apart with the camera open, then the LED turning off at idle close | Needs a person holding a clock and watching the LED |
 | `stage4_gap_check.py` | Stage 4: count runs of identical consecutive frames in a recording | Real frames differ by about 1.0 mean pixel value, repeated ones by about 0.001; the first version of the recorder froze the first 1.1 s while the camera opened |
+| `stage6_install_ssh_key.py` | Stage 6: log in to the client container once with the password from `.env` and add the laptop's key `remoteclaudecamera_ed25519.pub` to `authorized_keys` | Run once on 2026-12-17; key login works afterwards (`ssh -i ~/.ssh/remoteclaudecamera_ed25519 -p 17040 root@192.168.1.16`). The container is Ubuntu 22.04, Python 3.10.12, git 2.34, no ffmpeg |
 
 ## Rerunning check 10
 
