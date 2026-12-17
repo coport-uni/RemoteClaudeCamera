@@ -151,3 +151,19 @@ the laptop's IP in the router.
 - [x] Address not in the rule is refused (rule pointed at 192.168.1.250, then restored)
 - [x] Playback on the client: skipped by user decision (no ffmpeg on the container)
 - [x] Record `docs/verification/stage-6.md`
+
+## 9. wincam stage 7: Claude Code integration (2026-12-17)
+
+Request: run stage 7 on the client container, where the user has set
+up Claude Code (VS Code extension 2.1.351).
+
+- [x] Check the Claude Code docs: `env` in `.claude/settings.local.json`, `CLAUDE.local.md`, hooks in a client clone
+- [x] CLAUDE.md: camera section of spec §8 (in English)
+- [x] Client: `.claude/settings.local.json` with `CAM_URL` and `CAM_TOKEN`; `CLAUDE.local.md` with the camera's position and target
+- [x] New session: "check the workbench" runs `cam.py snap` and describes the photo
+- [x] New session: "record 10 seconds" saves the file and gives the path
+- [x] New session: reading small text makes it use `--zoom` on its own
+- [x] New session with the server off: no repeated retries, tells the user
+- [x] Clone into another folder, add only the two personal files, same behavior
+- [x] Record `docs/verification/stage-7.md`
+- [x] Fix the CLAUDE.md wording: run `cam.py` alone (no `; echo $?`), zoom is center only; rerun check 1 with 0 denials
