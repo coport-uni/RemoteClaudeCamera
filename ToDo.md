@@ -198,3 +198,17 @@ machine to it.
 - [x] README: how it works, cam.py commands, troubleshooting by exit code, layout, status
 - [x] Check every command on a fresh clone: laptop part on the laptop, client part on the container
 - [x] Demo image chosen with the user (the repository is public): option 1, the robot workbench contact sheet
+
+## 12. wincam stage 8: operations (2026-12-17)
+
+Request: continue with spec §6 stage 8.
+
+- [ ] Logs: `logs/wincam.log`, rotated by size; old files moved (never deleted) to `logs/archive/`; works without a console (`pythonw`)
+- [ ] Startup: wait for the `CAM_HOST` address to exist (Wi-Fi may come up after logon)
+- [ ] `utils/scripts/install_task.ps1`: Task Scheduler task at logon, hidden, restarts on failure
+- [ ] `utils/scripts/monitor_remote.py`: stdlib client-side monitor, one CSV line per check (health, snap)
+- [ ] Reboot, log in, `/health` 200 with no manual step (user reboots)
+- [ ] Resume from sleep: `/capture` succeeds within 1 min (user sleeps the laptop)
+- [ ] 8 h, one snap per minute from the client: failures out of 480
+- [ ] Power settings documented (no sleep on AC power)
+- [ ] Record `docs/verification/stage-8.md`

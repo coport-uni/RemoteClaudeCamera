@@ -48,3 +48,8 @@ class Settings(BaseSettings):
     storage_limit_mb: int = Field(default=2000, ge=1)
 
     log_level: str = "INFO"
+    log_dir: Path = Path("logs")
+    log_max_mb: int = Field(default=10, ge=1)
+    # At logon the Wi-Fi may not have its address yet; wait this long
+    # for CAM_HOST before giving up.
+    bind_wait_seconds: float = Field(default=300.0, ge=0.0)
