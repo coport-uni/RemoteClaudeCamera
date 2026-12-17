@@ -21,6 +21,7 @@ from tests.videos import (
     square_appears,
     square_disappears,
     square_level,
+    square_size,
     video_fps,
     video_height,
     video_width,
@@ -249,3 +250,22 @@ def test_region_too_small_for_the_file(event_video: Path) -> None:
     tiny = View(region=Region(0.0, 0.0, 0.1, 0.1))
     with pytest.raises(ValueError):
         frames.pick_frames(event_video, 1, view=tiny)
+
+
+early_change_frame = 3
+early_frame_count = 60
+
+
+def test_change_right_after_the_start_is_kept(tmp_path: Path) -> None:
+    # The first frame is only the baseline: a change soon after it must
+    # not be dropped for being too close to it.
+    clip = []
+    for index in range(early_frame_count):
+        frame = plain_frame(background_level)
+        if index >= early_change_frame:
+            frame[:square_size, :square_size] = square_level
+        clip.append(frame)
+    path = tmp_path / "early.mp4"
+    write_video(path, clip)
+    _, picked = frames.pick_frames(path, 3, mode="change")
+    assert [frame.index for frame in picked][:2] == [0, early_change_frame]

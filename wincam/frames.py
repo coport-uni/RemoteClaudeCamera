@@ -284,18 +284,22 @@ def change_indices(
 ) -> list[int]:
     """First frame, then the highest scores kept apart from each other.
 
-    Peaks closer than a fraction of the range to an accepted frame are
-    skipped, so one movement does not fill every slot.
+    Peaks closer than a fraction of the range to an accepted peak are
+    skipped, so one movement does not fill every slot. The first frame
+    is only the baseline and does not push peaks away: a change right
+    after the start of the range must still be found.
     """
     min_gap = (last - first + 1) / (2 * count)
-    accepted = [first]
+    peaks: list[int] = []
     ranked = sorted(scores, key=lambda index: scores[index], reverse=True)
     for index in ranked:
-        if len(accepted) == count:
+        if len(peaks) == count - 1:
             break
-        if all(abs(index - other) >= min_gap for other in accepted):
-            accepted.append(index)
-    return sorted(accepted)
+        if index == first:
+            continue
+        if all(abs(index - other) >= min_gap for other in peaks):
+            peaks.append(index)
+    return sorted([first, *peaks])
 
 
 def pick_frames(
