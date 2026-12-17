@@ -174,11 +174,15 @@ Request: Claude Code cannot read video. Implement option A (the server
 extracts frames from a recording with OpenCV) and verify from Claude
 Code session transcripts that it understands a recording as intended.
 
-- [ ] `wincam/frames.py`: pick frames by time (uniform) or by change, within an optional time range; contact sheet with time labels
-- [ ] API: `GET /recordings/{name}/sheet` (one JPEG) and `GET /recordings/{name}/frames` (zip of JPEGs); 400/404/409/422 like the download
-- [ ] `cam.py`: `sheet <name> <file>` and `frames <name> <folder>`, stdlib only, never overwrite
-- [ ] Unit and integration tests without a camera
-- [ ] CLAUDE.md: how to review a recording
-- [ ] Hardware: frames and sheet from a real recording; timing of the extraction
-- [ ] Client sessions: Claude reviews recordings of a static scene and of a scene with a known change; compare its account with what happened, from the transcripts
-- [ ] Record `docs/verification/recording-frames.md`
+- [x] `wincam/frames.py`: pick frames by time (uniform) or by change, within an optional time range; contact sheet with time labels
+- [x] API: `GET /recordings/{name}/sheet` (one JPEG) and `GET /recordings/{name}/frames` (zip of JPEGs); 400/404/409/422 like the download
+- [x] `cam.py`: `sheet <name> <file>` and `frames <name> <folder>`, stdlib only, never overwrite
+- [x] Unit and integration tests without a camera
+- [x] CLAUDE.md: how to review a recording
+- [x] Hardware: frames and sheet from a real recording; timing of the extraction
+- [x] Client sessions: Claude reviews recordings of a static scene and of a scene with a known change; compare its account with what happened, from the transcripts
+- [x] Record `docs/verification/recording-frames.md`
+- [x] Add `--zoom` and `--region` to sheet and frames after S2 showed the small screen gets lost
+- [x] Fix: a change right after the start was dropped by the minimum gap (found in S3)
+- [x] Fix the flaky recorder stop test (1 in 15 failures, half-frame race)
+- [ ] Open: replies in English to Korean requests in 3 of 5 runs; the language rule worked in 1 of 2 runs

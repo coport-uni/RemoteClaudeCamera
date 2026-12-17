@@ -10,6 +10,7 @@ Debug scripts and one-off experiments (common rules §3). Not part of CI.
 | `stage2_clock_led.py` | Stage 2: two photos of a seconds clock 5 s apart with the camera open, then the LED turning off at idle close | Needs a person holding a clock and watching the LED |
 | `stage4_gap_check.py` | Stage 4: count runs of identical consecutive frames in a recording | Real frames differ by about 1.0 mean pixel value, repeated ones by about 0.001; the first version of the recorder froze the first 1.1 s while the camera opened |
 | `stage6_install_ssh_key.py` | Stage 6: log in to the client container once with the password from `.env` and add the laptop's key `remoteclaudecamera_ed25519.pub` to `authorized_keys` | Run once on 2026-12-17; key login works afterwards (`ssh -i ~/.ssh/remoteclaudecamera_ed25519 -p 17040 root@192.168.1.16`). The container is Ubuntu 22.04, Python 3.10.12, git 2.34, no ffmpeg |
+| `frames_ground_truth.py` | Recording review check: decode an mp4 with plain OpenCV (not `wincam.frames`), crop a region, list the largest frame-to-frame changes and write a 1 s grid of 3x crops | Ground truth for the client sessions: cuts at 4.20/11.00/18.67 s and 1.47/11.40/27.00 s. Showed that the change pick dropped a cut 1.47 s after the start |
 
 ## Rerunning check 10
 
