@@ -109,6 +109,8 @@ Rules
   `python3 tools/cam.py status` before deciding.
 - Exit code 7 (server storage full) or 1 (other error): tell the user.
 - If a photo is dark or blurry, say so first.
+- Answer in the language the user writes in, even though these notes
+  are in English.
 - Never delete files, on the server or locally. To tidy the server, use
   `python3 tools/cam.py archive <name>`.
 - The camera's position and what it shows are in `CLAUDE.local.md`.
