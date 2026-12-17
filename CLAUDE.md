@@ -55,13 +55,18 @@ through `tools/cam.py`. The full specification is
 
 A remote camera watches the workbench. Use it whenever you need to see
 the state of the hardware. Run the commands from the repository root
-with `python3` (on Windows, `python`). Each command prints the path it
-saved; read that path, because an existing file is never overwritten
-and the new one may be named `snap_1.jpg`.
+with `python3` (on Windows, `python`). Run each `cam.py` command on its
+own, exactly in the forms below, with nothing added such as `;`, `&&`,
+a pipe or `echo $?`: a client usually pre-approves only that form, and
+a failed command already shows its exit code. Each command prints the
+path it saved; read that path, because an existing file is never
+overwritten and the new one may be named `snap_1.jpg`.
 
 - Photo: `python3 tools/cam.py snap out/cam/snap.jpg`, then read the
   file
-- Small objects or text: add `--zoom 2` first, and go up to `--zoom 4`
+- Small objects or text: add `--zoom 2` first, and go up to `--zoom 4`.
+  The zoom enlarges the center of the picture only; if the target is
+  off center, say so and ask the user to move the camera or the object
 - Watching a change: `python3 tools/cam.py series out/cam/series
   --count 5 --interval 2`, then read the photos in order. You cannot
   watch video, so judge changes from photos
