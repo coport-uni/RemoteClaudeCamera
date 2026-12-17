@@ -211,6 +211,9 @@ Request: continue with spec §6 stage 8.
 - [x] Resume from sleep: `/capture` succeeds within 1 min (user sleeps the laptop) -- skipped by user decision (laptop stays on)
 - [ ] 8 h, one snap per minute from the client: failures out of 480
 - [x] Power settings documented (no sleep on AC power)
-- [ ] Record `docs/verification/stage-8.md`
+- [x] Record `docs/verification/stage-8.md`
 - [x] Fix the Wi-Fi order after the first reboot joined another network (TP-Link_0624 priority 1, user approved)
 - [x] Hardware: log rotation in a real server process (1 MB limit, 14,000 requests, no line lost)
+- [x] 8 h run 1 (from 11:43): stopped at 441 checks with 2 failures; both were camera opens of 11.9 s and 5.3 s against the 5 s frame timeout (median open 2.2 s)
+- [x] Fix: opening the camera gets its own time limit (20 s); the 5 s frame timeout starts once the camera is open (#24)
+- [x] 4 h run, one snap per minute (240 checks) with the fix; user decision to shorten from 8 h -- 240 of 240 passed

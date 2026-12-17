@@ -233,10 +233,12 @@ Files are never overwritten: if the name exists, `cam.py` saves
 
 ## Status and further reading
 
-Stages 0 to 7 of the specification are done and verified, plus the
-recording review feature. Stage 8 (start at logon, reboot recovery, an
-8-hour run) is in progress. Each stage's measurements and failures are in
-`docs/verification/`. The full specification (Korean) is
+Stages 0 to 8 of the specification are done and verified, plus the
+recording review feature. In stage 8 the user skipped the check after
+sleep, because the laptop stays on, and shortened the long run from 8 h
+to 4 h (240 photos, none failed). Running the server unattended is
+described in `docs/operations.md`. Each stage's measurements and failures
+are in `docs/verification/`. The full specification (Korean) is
 `docs/design/wincam_spec_2026_12_16.pdf`.
 
 To work on the server code with Claude Code, clone with
