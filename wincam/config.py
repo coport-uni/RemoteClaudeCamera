@@ -42,9 +42,15 @@ class Settings(BaseSettings):
     jpeg_quality: int = Field(default=85, ge=1, le=100)
     warmup_frames: int = Field(default=5, ge=0)
     idle_close_seconds: float = Field(default=30.0, ge=0.0)
+    open_timeout_seconds: float = Field(default=20.0, gt=0.0)
 
     record_dir: Path = Path("recordings")
     record_max_seconds: int = Field(default=600, ge=1)
     storage_limit_mb: int = Field(default=2000, ge=1)
 
     log_level: str = "INFO"
+    log_dir: Path = Path("logs")
+    log_max_mb: int = Field(default=10, ge=1)
+    # At logon the Wi-Fi may not have its address yet; wait this long
+    # for CAM_HOST before giving up.
+    bind_wait_seconds: float = Field(default=300.0, ge=0.0)

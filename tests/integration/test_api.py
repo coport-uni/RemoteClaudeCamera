@@ -198,6 +198,7 @@ def test_app_refuses_to_start_without_a_valid_token(
         create_app(camera, build_settings(tmp_path, weak_token))
 
 
+@pytest.mark.usefixtures("restore_root_logger")
 def test_server_exits_with_a_message_without_token(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

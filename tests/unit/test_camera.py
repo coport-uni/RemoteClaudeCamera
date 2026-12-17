@@ -162,6 +162,50 @@ def test_no_frame_in_time_is_an_error(
         camera.get_frame(timeout=short_timeout_seconds)
 
 
+open_timeout_seconds = 2.0
+# Longer than the frame timeout, shorter than the open timeout: the
+# stage 8 run saw opens of 5.3 s and 11.9 s against a 5 s frame timeout.
+slow_open_seconds = short_timeout_seconds * 3
+
+
+def test_slow_open_does_not_use_up_the_frame_timeout(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    factory = FakeCaptureFactory(open_delay_seconds=slow_open_seconds)
+    camera = Camera(
+        factory,
+        warmup_frames=0,
+        frame_timeout_seconds=short_timeout_seconds,
+        open_timeout_seconds=open_timeout_seconds,
+        clock=clock,
+    )
+    cameras.append(camera)
+    started = time.monotonic()
+    frame = camera.get_frame()
+    # The open alone outlasted the frame timeout; time.monotonic ticks
+    # in about 16 ms steps on Windows, so compare with that timeout.
+    assert time.monotonic() - started > short_timeout_seconds
+    assert frame.sequence >= 1
+
+
+def test_open_slower_than_the_open_timeout_is_an_error(
+    clock: FakeClock, cameras: list[Camera]
+) -> None:
+    factory = FakeCaptureFactory(open_delay_seconds=slow_open_seconds)
+    camera = Camera(
+        factory,
+        warmup_frames=0,
+        frame_timeout_seconds=open_timeout_seconds,
+        open_timeout_seconds=short_timeout_seconds,
+        clock=clock,
+    )
+    cameras.append(camera)
+    started = time.monotonic()
+    with pytest.raises(CameraUnavailableError, match="did not open within"):
+        camera.get_frame()
+    assert time.monotonic() - started < slow_open_seconds
+
+
 def test_idle_camera_closes_and_reopens_on_request(
     clock: FakeClock, cameras: list[Camera]
 ) -> None:

@@ -198,3 +198,36 @@ machine to it.
 - [x] README: how it works, cam.py commands, troubleshooting by exit code, layout, status
 - [x] Check every command on a fresh clone: laptop part on the laptop, client part on the container
 - [x] Demo image chosen with the user (the repository is public): option 1, the robot workbench contact sheet
+
+## 12. wincam stage 8: operations (2026-12-17)
+
+Request: continue with spec §6 stage 8.
+
+- [x] Logs: `logs/wincam.log`, rotated by size; old files moved (never deleted) to `logs/archive/`; works without a console (`pythonw`)
+- [x] Startup: wait for the `CAM_HOST` address to exist (Wi-Fi may come up after logon)
+- [x] `utils/scripts/install_task.ps1`: Task Scheduler task at logon, hidden, restarts on failure
+- [x] `utils/scripts/monitor_remote.py`: stdlib client-side monitor, one CSV line per check (health, snap)
+- [x] Reboot, log in, `/health` 200 with no manual step (user reboots)
+- [x] Resume from sleep: `/capture` succeeds within 1 min (user sleeps the laptop) -- skipped by user decision (laptop stays on)
+- [ ] 8 h, one snap per minute from the client: failures out of 480
+- [x] Power settings documented (no sleep on AC power)
+- [x] Record `docs/verification/stage-8.md`
+- [x] Fix the Wi-Fi order after the first reboot joined another network (TP-Link_0624 priority 1, user approved)
+- [x] Hardware: log rotation in a real server process (1 MB limit, 14,000 requests, no line lost)
+- [x] 8 h run 1 (from 11:43): stopped at 441 checks with 2 failures; both were camera opens of 11.9 s and 5.3 s against the 5 s frame timeout (median open 2.2 s)
+- [x] Fix: opening the camera gets its own time limit (20 s); the 5 s frame timeout starts once the camera is open (#24)
+- [x] 4 h run, one snap per minute (240 checks) with the fix; user decision to shorten from 8 h -- 240 of 240 passed
+- [x] Slow open on the real camera: 200 warm-up frames, open 8.6 s, photo 200 with the default limit; 503 after 3.0 s with `CAM_OPEN_TIMEOUT_SECONDS=3`
+- [x] Record the user's decision (2026-12-17) to skip both remaining checks: resume from sleep, and the task's restart after the 300 s address wait
+
+## 13. Record the work and a Quick Start for a Claude Code machine on the same network (2026-12-17)
+
+Request: record the work done so far in the docs, and write in the Quick
+Start what a Claude Code session on the same network must do to use the
+camera.
+
+- [x] `docs/verification/stage-8.md` and PR #25: the user skipped the two unverified checks
+- [x] README status: stages 0 to 8 done, with the user's stage 8 decisions
+- [x] README Quick Start part 2: what to get from the laptop, finding the address the laptop sees (Docker container: the host's address), checking `/health` with curl, clone, `.claude/settings.local.json`, `CLAUDE.local.md`, first `cam.py health` from Claude Code, example requests
+- [x] README: one Claude Code machine at a time (the firewall rule names one address)
+- [x] Check each command of part 2 on the client container
