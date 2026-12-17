@@ -125,14 +125,14 @@ Open decisions for the user before work starts:
   (they cause python-dotenv parse warnings)
 
 Planned items:
-- [ ] User: reserve 192.168.1.185 for the laptop in the router
-- [ ] `utils/scripts/firewall.ps1`: allow TCP 8579 inbound from 192.168.1.16 only (user runs it as admin)
-- [ ] `CAM_HOST=192.168.1.185` in the server settings
-- [ ] Other machine: `cam.py health` and `snap` succeed over the network
-- [ ] Other machine: median time of 10 snaps
-- [ ] Other machine: record, fetch and play the file (deferred from stage 4)
-- [ ] A third host or a blocked address cannot reach port 8579
-- [ ] Record `docs/verification/stage-6.md`
+- [x] User: reserve 192.168.1.185 for the laptop in the router
+- [x] `utils/scripts/firewall.ps1`: allow TCP 8579 inbound from 192.168.1.16 only (user runs it as admin)
+- [x] `CAM_HOST=192.168.1.185` in the server settings
+- [x] Other machine: `cam.py health` and `snap` succeed over the network
+- [x] Other machine: median time of 10 snaps
+- [x] Other machine: record, fetch and play the file (deferred from stage 4; playback skipped by user decision)
+- [x] A third host or a blocked address cannot reach port 8579
+- [x] Record `docs/verification/stage-6.md`
 
 Update (2026-12-17): the user chose B (SSH from the laptop for
 verification only), asked for `.env` in `KEY=VALUE` form, and reserved
@@ -143,7 +143,11 @@ the laptop's IP in the router.
 - [x] CLAUDE.md: SSH exception for the laptop-to-client test harness only
 - [x] `utils/scripts/firewall.ps1` written (parses; not yet run)
 - [x] `utils/scripts/e2e_remote.py` plus unit tests; passes against 127.0.0.1
-- [ ] Register the laptop's key on the client container (`claude_test/stage6_install_ssh_key.py`)
-- [ ] User: run `firewall.ps1 -RemoteAddress 192.168.1.16 -MakeNetworkPrivate` as admin
-- [ ] Client container: clone the repo from GitHub, run `e2e_remote.py`
-- [ ] Laptop IP change check: edit only `CAM_URL` and succeed again
+- [x] Register the laptop's key on the client container (`claude_test/stage6_install_ssh_key.py`)
+- [x] Run `firewall.ps1 -RemoteAddress 192.168.1.16 -MakeNetworkPrivate` elevated (user approved UAC)
+- [x] Client container: clone the repo from GitHub, run `e2e_remote.py` (median snap 0.182 s, 10.000 s clip)
+- [x] Laptop IP change check: edit only `CAM_URL` and succeed again (192.168.1.186, then back to DHCP)
+- [x] Fix: `cam.py` strips the token and never echoes it (found in the first remote run)
+- [x] Address not in the rule is refused (rule pointed at 192.168.1.250, then restored)
+- [x] Playback on the client: skipped by user decision (no ffmpeg on the container)
+- [x] Record `docs/verification/stage-6.md`
