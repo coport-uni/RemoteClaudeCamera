@@ -192,6 +192,28 @@ def test_wrong_token_is_exit_4(
     assert run("snap", str(tmp_path / "x.jpg")) == cam.exit_auth_failed
 
 
+def test_token_with_trailing_newline_still_works(
+    url: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # A token piped on Windows arrives as "<token>\r".
+    monkeypatch.setenv("CAM_TOKEN", f" {token}\r\n")
+    assert run("snap", str(tmp_path / "x.jpg")) == cam.exit_success
+
+
+def test_bad_token_characters_never_echo_the_token(
+    url: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    half = len(token) // 2
+    monkeypatch.setenv("CAM_TOKEN", f"{token[:half]}\r{token[half:]}")
+    assert run("snap", str(tmp_path / "x.jpg")) == cam.exit_auth_failed
+    captured = capsys.readouterr()
+    assert token[:half] not in captured.err + captured.out
+    assert not (tmp_path / "x.jpg").exists()
+
+
 def test_url_option_overrides_the_environment(
     url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
