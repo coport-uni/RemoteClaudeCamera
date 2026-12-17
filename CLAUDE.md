@@ -73,6 +73,23 @@ overwritten and the new one may be named `snap_1.jpg`.
 - Recording: `python3 tools/cam.py record out/cam/clip.mp4 --seconds 10`
 - Status: `python3 tools/cam.py health`
 
+Reviewing a recording. You cannot watch the mp4, so look at frames
+the server picks from it. Use the server name that `record` printed
+(`rec_YYYYMMDD_HHMMSS.mp4`) or one from `python3 tools/cam.py list`:
+
+- Overview: `python3 tools/cam.py sheet <name> out/cam/sheet.jpg`, then
+  read the sheet: 8 evenly spaced frames in a grid, the time of each
+  frame in its corner
+- What changed and when: add `--mode change`. The sheet then shows the
+  first frame and the moments of most change, each with a `change=`
+  score; a still scene scores about 1 or less, movement clearly more
+- Details: `python3 tools/cam.py frames <name> out/cam/frames --start 3
+  --end 5 --count 6` saves full-size frames of that time range and
+  prints one line per frame with its time; read those files
+- Say which frames and times your account is based on, and that the
+  frames are samples: something shorter than the gap between two
+  frames can be missed
+
 Rules
 
 - You do not need to ask the user before taking a photo.

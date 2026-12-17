@@ -167,3 +167,18 @@ up Claude Code (VS Code extension 2.1.351).
 - [x] Clone into another folder, add only the two personal files, same behavior
 - [x] Record `docs/verification/stage-7.md`
 - [x] Fix the CLAUDE.md wording: run `cam.py` alone (no `; echo $?`), zoom is center only; rerun check 1 with 0 denials
+
+## 10. Let Claude Code see recordings: frames and contact sheet (2026-12-17)
+
+Request: Claude Code cannot read video. Implement option A (the server
+extracts frames from a recording with OpenCV) and verify from Claude
+Code session transcripts that it understands a recording as intended.
+
+- [ ] `wincam/frames.py`: pick frames by time (uniform) or by change, within an optional time range; contact sheet with time labels
+- [ ] API: `GET /recordings/{name}/sheet` (one JPEG) and `GET /recordings/{name}/frames` (zip of JPEGs); 400/404/409/422 like the download
+- [ ] `cam.py`: `sheet <name> <file>` and `frames <name> <folder>`, stdlib only, never overwrite
+- [ ] Unit and integration tests without a camera
+- [ ] CLAUDE.md: how to review a recording
+- [ ] Hardware: frames and sheet from a real recording; timing of the extraction
+- [ ] Client sessions: Claude reviews recordings of a static scene and of a scene with a known change; compare its account with what happened, from the transcripts
+- [ ] Record `docs/verification/recording-frames.md`
