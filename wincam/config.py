@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     jpeg_quality: int = Field(default=85, ge=1, le=100)
     warmup_frames: int = Field(default=5, ge=0)
     idle_close_seconds: float = Field(default=30.0, ge=0.0)
+    open_timeout_seconds: float = Field(default=20.0, gt=0.0)
 
     record_dir: Path = Path("recordings")
     record_max_seconds: int = Field(default=600, ge=1)

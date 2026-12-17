@@ -47,6 +47,17 @@ server never deletes a log; move or clear `logs\archive\` by hand when
 it grows. One check a minute (health and a photo) writes 5 lines, about
 400 bytes, so about 0.6 MB a day.
 
+## Camera opening time
+
+The server closes the webcam after `CAM_IDLE_CLOSE_SECONDS` (default 30)
+without a request, so a client that takes one photo a minute makes it
+open the camera every time. The log shows each open as `camera opened in
+... s`. On the development laptop it usually takes about 2 s, but in the
+first stage 8 run 2 of 441 opens took 5.3 s and 11.9 s. Opening therefore
+has its own limit, `CAM_OPEN_TIMEOUT_SECONDS` (default 20), and the 5 s
+wait for a frame starts only after the camera is open. Together they
+stay under the 30 s that `tools/cam.py` waits for an answer.
+
 ## Network
 
 - **Fixed address.** The router gives the laptop the same address every

@@ -32,6 +32,11 @@ backend_ids: dict[Backend, int] = {
 }
 
 default_frame_timeout_seconds = 5.0
+# Opening the webcam took 1.9 to 2.8 s in 439 of 441 opens of the
+# stage 8 run, but 5.3 s and 11.9 s twice. The frame timeout starts only
+# once the camera is open, so a slow open has its own, wider limit; with
+# the frame timeout it stays under the 30 s read timeout of tools/cam.py.
+default_open_timeout_seconds = 20.0
 default_probe_timeout_seconds = 30.0
 default_max_read_failures = 10
 thread_join_seconds = 5.0
@@ -135,7 +140,10 @@ class Camera:
             exposure can settle.
         idle_close_seconds: Close the camera after this many seconds
             without a request; 0 keeps it open.
-        frame_timeout_seconds: Longest wait for a fresh frame.
+        frame_timeout_seconds: Longest wait for a fresh frame once the
+            camera is open.
+        open_timeout_seconds: Longest wait for the camera to open,
+            warm-up frames included.
         max_read_failures: Consecutive failed reads before the camera
             is reopened once; a second run of failures is an error.
         probe_sizes: Sizes tried by ``supported_sizes``.
@@ -150,6 +158,7 @@ class Camera:
         warmup_frames: int = 5,
         idle_close_seconds: float = 30.0,
         frame_timeout_seconds: float = default_frame_timeout_seconds,
+        open_timeout_seconds: float = default_open_timeout_seconds,
         max_read_failures: int = default_max_read_failures,
         probe_sizes: tuple[tuple[int, int], ...] = standard_sizes,
         clock: Clock = time.monotonic,
@@ -159,6 +168,7 @@ class Camera:
         self._warmup_frames = warmup_frames
         self._idle_close_seconds = idle_close_seconds
         self._frame_timeout_seconds = frame_timeout_seconds
+        self._open_timeout_seconds = open_timeout_seconds
         self._max_read_failures = max_read_failures
         self._probe_sizes = probe_sizes
         self._clock = clock
@@ -169,6 +179,7 @@ class Camera:
         self._running = False
         self._stop_requested = False
         self._device_open = False
+        self._opened_at = 0.0
         self._latest: CapturedFrame | None = None
         self._sequence = 0
         self._error: str | None = None
@@ -183,6 +194,7 @@ class Camera:
             capture_factory=lambda: open_opencv_capture(settings),
             warmup_frames=settings.warmup_frames,
             idle_close_seconds=settings.idle_close_seconds,
+            open_timeout_seconds=settings.open_timeout_seconds,
         )
 
     @property
@@ -237,11 +249,12 @@ class Camera:
         """Return a frame read after this call started.
 
         Opens the camera first if it is closed, which takes the open
-        time plus the warm-up frames.
+        time plus the warm-up frames. That time counts against
+        ``open_timeout_seconds``, not against ``timeout``.
 
         Args:
-            timeout: Longest wait in seconds; defaults to the
-                constructor's ``frame_timeout_seconds``.
+            timeout: Longest wait in seconds once the camera is open;
+                defaults to the constructor's ``frame_timeout_seconds``.
 
         Returns:
             The fresh frame.
@@ -253,18 +266,27 @@ class Camera:
         wait_seconds = (
             self._frame_timeout_seconds if timeout is None else timeout
         )
-        deadline = time.monotonic() + wait_seconds
+        started = time.monotonic()
         with self._condition:
             self._last_request = self._clock()
             self._start_thread_locked()
             wanted = self._sequence + 1
             while self._latest is None or self._latest.sequence < wanted:
                 self._check_thread_locked()
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise CameraUnavailableError(
+                if self._device_open:
+                    deadline = max(started, self._opened_at) + wait_seconds
+                    message = (
                         f"no frame from the camera within {wait_seconds} s"
                     )
+                else:
+                    deadline = started + self._open_timeout_seconds
+                    message = (
+                        "the camera did not open within"
+                        f" {self._open_timeout_seconds} s"
+                    )
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise CameraUnavailableError(message)
                 self._condition.wait(remaining)
             return self._latest
 
@@ -340,6 +362,8 @@ class Camera:
             logger.info("camera closed")
 
     def _open_device(self) -> CaptureDevice | None:
+        with self._condition:
+            self._device_open = False
         started = time.perf_counter()
         try:
             device = self._capture_factory()
@@ -357,6 +381,8 @@ class Camera:
             device.read()
         with self._condition:
             self._device_open = True
+            self._opened_at = time.monotonic()
+            self._condition.notify_all()
         logger.info("camera opened in %.3f s", time.perf_counter() - started)
         return device
 

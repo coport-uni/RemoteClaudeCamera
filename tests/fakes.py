@@ -132,14 +132,24 @@ class FakeCapture:
 
 
 class FakeCaptureFactory:
-    """Hands out prepared captures in order, then fresh working ones."""
+    """Hands out prepared captures in order, then fresh working ones.
 
-    def __init__(self, *captures: FakeCapture) -> None:
+    Args:
+        captures: Captures to hand out first.
+        open_delay_seconds: Real time each open takes, standing in for
+            a slow driver.
+    """
+
+    def __init__(
+        self, *captures: FakeCapture, open_delay_seconds: float = 0.0
+    ) -> None:
         self.prepared = list(captures)
         self.opened: list[FakeCapture] = []
+        self.open_delay_seconds = open_delay_seconds
 
     def __call__(self) -> FakeCapture:
         """Open the next capture."""
+        time.sleep(self.open_delay_seconds)
         capture = self.prepared.pop(0) if self.prepared else FakeCapture()
         self.opened.append(capture)
         return capture
