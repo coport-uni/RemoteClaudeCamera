@@ -16,3 +16,9 @@ Read this table first and open only the documents you need.
 | `design/` | Designs this project made |
 | `media/` | Images used by the root README |
 | `verification/` | Stage-by-stage verification records (`stage-N.md`) and feature checks such as `recording-frames.md` |
+
+## Files
+
+| File | Contents |
+|---|---|
+| `operations.md` | Running the server unattended: logon task, logs, Wi-Fi, power settings (stage 8) |

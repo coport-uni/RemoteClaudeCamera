@@ -203,12 +203,14 @@ machine to it.
 
 Request: continue with spec §6 stage 8.
 
-- [ ] Logs: `logs/wincam.log`, rotated by size; old files moved (never deleted) to `logs/archive/`; works without a console (`pythonw`)
-- [ ] Startup: wait for the `CAM_HOST` address to exist (Wi-Fi may come up after logon)
-- [ ] `utils/scripts/install_task.ps1`: Task Scheduler task at logon, hidden, restarts on failure
-- [ ] `utils/scripts/monitor_remote.py`: stdlib client-side monitor, one CSV line per check (health, snap)
-- [ ] Reboot, log in, `/health` 200 with no manual step (user reboots)
-- [ ] Resume from sleep: `/capture` succeeds within 1 min (user sleeps the laptop)
+- [x] Logs: `logs/wincam.log`, rotated by size; old files moved (never deleted) to `logs/archive/`; works without a console (`pythonw`)
+- [x] Startup: wait for the `CAM_HOST` address to exist (Wi-Fi may come up after logon)
+- [x] `utils/scripts/install_task.ps1`: Task Scheduler task at logon, hidden, restarts on failure
+- [x] `utils/scripts/monitor_remote.py`: stdlib client-side monitor, one CSV line per check (health, snap)
+- [x] Reboot, log in, `/health` 200 with no manual step (user reboots)
+- [x] Resume from sleep: `/capture` succeeds within 1 min (user sleeps the laptop) -- skipped by user decision (laptop stays on)
 - [ ] 8 h, one snap per minute from the client: failures out of 480
-- [ ] Power settings documented (no sleep on AC power)
+- [x] Power settings documented (no sleep on AC power)
 - [ ] Record `docs/verification/stage-8.md`
+- [x] Fix the Wi-Fi order after the first reboot joined another network (TP-Link_0624 priority 1, user approved)
+- [x] Hardware: log rotation in a real server process (1 MB limit, 14,000 requests, no line lost)

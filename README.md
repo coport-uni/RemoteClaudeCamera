@@ -93,6 +93,19 @@ asks whether to allow Python on the network, choose **Cancel**: the
 rule above already lets the Claude Code machine in, and "Allow" would
 let every device in. The server runs until you close the window.
 
+To start the server by itself at every logon, without a window, stop
+it with Ctrl+C and register a Task Scheduler task instead (no
+administrator needed); it logs to `logs\wincam.log`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File utils\scripts\install_task.ps1 -StartNow
+```
+
+Keep the laptop plugged in, awake and with the lid open, and make sure
+it joins the camera network first after a reboot:
+[docs/operations.md](docs/operations.md) has the power and Wi-Fi
+settings.
+
 ### 2. On the Claude Code machine: connect Claude Code
 
 Needs Python 3.10 or newer, git and
@@ -221,8 +234,8 @@ Files are never overwritten: if the name exists, `cam.py` saves
 ## Status and further reading
 
 Stages 0 to 7 of the specification are done and verified, plus the
-recording review feature; stage 8 (start at logon, sleep recovery, an
-8-hour run) is next. Each stage's measurements and failures are in
+recording review feature. Stage 8 (start at logon, reboot recovery, an
+8-hour run) is in progress. Each stage's measurements and failures are in
 `docs/verification/`. The full specification (Korean) is
 `docs/design/wincam_spec_2026_12_16.pdf`.
 
