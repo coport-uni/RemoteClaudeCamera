@@ -150,8 +150,24 @@ Photos averaged 135,649 bytes. The server log for the run (19:19 to
 23:19) holds 240 `/health` 200, 240 `/capture` 200 and 240 camera
 opens, and no line at `WARNING`, `ERROR` or with a 4xx or 5xx status.
 
-No open took longer than 5 s in this run, so the slow-open path of the
-fix ran only in the unit tests, not on the real camera.
+No open took longer than 5 s in this run, so the slow-open path was
+checked separately below.
+
+## Slow open on the real camera
+
+A second server on 127.0.0.1:8580 (the task server kept running on
+8579) used `CAM_WARMUP_FRAMES=200`. Reading 200 frames at 30 fps
+makes every open take more than 5 s. It ran with
+`CAM_LOG_DIR=out/slowopen`, and each case used one `python
+tools/cam.py snap` on the laptop:
+
+| Case | Server log | `cam.py` |
+|---|---|---|
+| Default open limit (20 s) | `camera opened in 8.615 s`, `/capture` 200 | exit 0, `out\slowopen\snap.jpg 165262 bytes`, a normal photo |
+| `CAM_OPEN_TIMEOUT_SECONDS=3` | `/capture` 503 at 3.0 s, then `camera opened in 8.402 s` | exit 5, `CAMERA_UNAVAILABLE: the camera did not open within 3.0 s` |
+
+Before the fix, the first case would have failed after 5 s, like
+checks 108 and 380 of run 1.
 
 ## Pass criteria
 
@@ -160,6 +176,6 @@ fix ran only in the unit tests, not on the real camera.
 | Server starts by itself at logon | **Passed**, reboot 2: started 10 s after logon |
 | After a reboot, `/health` 200 with no manual step | **Passed**, reboot 2: 13 s after logon. Reboot 1 needed the Wi-Fi fix |
 | Resume from sleep, `/capture` within 1 min | **Skipped** by user decision; not verified |
-| 8 h, one snap per minute, no failure | **Changed** by user decision to 4 h: **passed**, 240 of 240. The first 8 h run, before the fix, failed 2 of 441 |
+| 8 h, one snap per minute, no failure | **Changed** by user decision to 4 h: **passed**, 240 of 240. The first 8 h run, before the fix, failed 2 of 441; the fix was also checked with a forced 8.6 s open |
 | Logs rotate and are kept | **Passed**, 1 MB limit, 14,000 lines, none lost |
 | Power settings documented | **Done**, `docs/operations.md` |
