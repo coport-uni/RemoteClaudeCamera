@@ -197,4 +197,4 @@ machine to it.
 - [x] README: Quick Start part 2 (Claude Code machine: clone, `.claude/settings.local.json`, `CLAUDE.local.md`, first request)
 - [x] README: how it works, cam.py commands, troubleshooting by exit code, layout, status
 - [x] Check every command on a fresh clone: laptop part on the laptop, client part on the container
-- [ ] Demo image chosen with the user (the repository is public)
+- [x] Demo image chosen with the user (the repository is public): option 1, the robot workbench contact sheet

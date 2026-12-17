@@ -4,7 +4,12 @@ Let a Claude Code session on one computer see through the webcam of a
 Windows laptop on the same home or office network: take photos, record
 short videos, and tell you what happened in them.
 
-<!-- DEMO_IMAGE: chosen with the repository owner before merging -->
+![Contact sheet of a 10 s recording of a robot workbench](docs/media/demo_sheet.jpg)
+
+*A contact sheet the laptop made from a 10-second recording of a
+robot workbench, for Claude Code to read: 8 frames, each with its time
+and a change score. Nothing moved, so the scores after the first frame
+stay at 0.5 to 0.6.*
 
 Example: a phone played a video in front of the webcam, and a 30 s
 recording was made. A new Claude Code session on another machine was
