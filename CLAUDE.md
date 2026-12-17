@@ -82,7 +82,14 @@ the server picks from it. Use the server name that `record` printed
   frame in its corner
 - What changed and when: add `--mode change`. The sheet then shows the
   first frame and the moments of most change, each with a `change=`
-  score; a still scene scores about 1 or less, movement clearly more
+  score; a still scene stays under about 2, movement scores clearly
+  more
+- Something small or off center, such as a screen or a label: find it
+  on the sheet first, then add `--region left,top,width,height` to
+  `sheet` or `frames`, as fractions of the picture (for example
+  `--region 0.4,0.55,0.2,0.25` for a screen a little below the
+  middle). The frames show only that part, larger, and the change
+  scores are measured inside it. `--zoom 2` crops the center instead
 - Details: `python3 tools/cam.py frames <name> out/cam/frames --start 3
   --end 5 --count 6` saves full-size frames of that time range and
   prints one line per frame with its time; read those files

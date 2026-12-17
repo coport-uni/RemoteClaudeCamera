@@ -379,7 +379,7 @@ def frame_query(arguments: argparse.Namespace, width_name: str) -> str:
         "count": str(arguments.count),
         "mode": arguments.mode,
     }
-    for key in ("start", "end"):
+    for key in ("start", "end", "zoom", "region"):
         value = getattr(arguments, key)
         if value is not None:
             parameters[key] = str(value)
@@ -513,6 +513,12 @@ def add_frame_options(
     command.add_argument("--start", type=float, help="first second")
     command.add_argument("--end", type=float, help="last second")
     command.add_argument("--width", type=int, help=width_help)
+    command.add_argument("--zoom", type=float, help="centre zoom, 1 to 4")
+    command.add_argument(
+        "--region",
+        help="part of the picture as left,top,width,height fractions,"
+        " such as 0.4,0.5,0.2,0.3",
+    )
 
 
 handlers: dict[str, Callable[[Client, argparse.Namespace], None]] = {

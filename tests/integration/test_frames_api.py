@@ -169,3 +169,59 @@ def test_download_route_still_serves_the_file(
     response = client.get(f"/recordings/{recording_name}", headers=headers)
     assert response.status_code == HTTPStatus.OK
     assert response.content == (record_dir / recording_name).read_bytes()
+
+
+def test_zoom_crops_the_frames(client: TestClient) -> None:
+    response = client.get(
+        f"/recordings/{recording_name}/frames",
+        params={"count": 1, "zoom": 2},
+        headers=headers,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        index = json.loads(archive.read("index.json"))
+        image = decode(archive.read(index["frames"][0]["file"]))
+    assert index["zoom"] == 2
+    assert image.shape[1] == frame_size[0] // 2
+
+
+def test_zoom_out_of_range_is_422(client: TestClient) -> None:
+    response = client.get(
+        f"/recordings/{recording_name}/sheet",
+        params={"zoom": 5},
+        headers=headers,
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def test_region_crops_the_frames(client: TestClient) -> None:
+    response = client.get(
+        f"/recordings/{recording_name}/frames",
+        params={"count": 1, "region": "0,0,0.5,0.5"},
+        headers=headers,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        index = json.loads(archive.read("index.json"))
+        image = decode(archive.read(index["frames"][0]["file"]))
+    assert index["region"] == "0,0,0.5,0.5"
+    width, height = frame_size
+    assert image.shape[:2] == (height // 2, width // 2)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"region": "1,2"},
+        {"region": "0,0,0.5,0.5", "zoom": 2},
+        {"region": "0,0,0.1,0.1"},
+    ],
+)
+def test_bad_regions_are_422(
+    client: TestClient, params: dict[str, int | str]
+) -> None:
+    response = client.get(
+        f"/recordings/{recording_name}/sheet", params=params, headers=headers
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+    assert response.json()["code"] == "INVALID_ARGUMENT"

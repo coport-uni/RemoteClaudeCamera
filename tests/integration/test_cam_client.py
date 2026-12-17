@@ -218,9 +218,9 @@ def test_sheet_and_frames(
         assert f"t={seconds:.3f}s" in line
         assert "change=" in line
     # Running again keeps the first files and writes numbered new ones.
-    assert run("frames", event_name, str(folder), "--count", "3") == (
-        cam.exit_success
-    )
+    assert run(
+        "frames", event_name, str(folder), "--count", "3", "--zoom", "2"
+    ) == (cam.exit_success)
     assert len(list(folder.glob("*.jpg"))) == 2 * len(expected_seconds)
 
 

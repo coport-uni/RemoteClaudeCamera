@@ -33,7 +33,16 @@ from typing import Literal
 import cv2
 import numpy as np
 
-from wincam.imaging import Frame, encode_jpeg, output_size
+from wincam.imaging import (
+    Frame,
+    Region,
+    crop_center,
+    crop_region,
+    encode_jpeg,
+    max_zoom,
+    min_zoom,
+    output_size,
+)
 
 FrameMode = Literal["uniform", "change"]
 
@@ -82,6 +91,46 @@ class VideoInfo:
     def duration(self) -> float:
         """Length in seconds."""
         return self.frame_count / self.fps
+
+
+@dataclass(frozen=True)
+class View:
+    """The part of each frame to keep: a centre zoom or a region.
+
+    Raises:
+        ValueError: If the zoom is out of range, the region is invalid,
+            or both are given.
+    """
+
+    zoom: float = min_zoom
+    region: Region | None = None
+
+    def __post_init__(self) -> None:
+        if not min_zoom <= self.zoom <= max_zoom:
+            raise ValueError(f"zoom must be {min_zoom} to {max_zoom}")
+        if self.region is not None:
+            if self.zoom != min_zoom:
+                raise ValueError("give zoom or region, not both")
+            self.region.validate()
+
+    def apply(self, frame: Frame) -> Frame:
+        """Crop one frame."""
+        if self.region is not None:
+            return np.ascontiguousarray(crop_region(frame, self.region))
+        if self.zoom != min_zoom:
+            return np.ascontiguousarray(crop_center(frame, self.zoom))
+        return frame
+
+    def describe(self) -> str:
+        """Short text for a sheet title; empty for the whole frame."""
+        if self.region is not None:
+            return f"region {self.region.describe()}"
+        if self.zoom != min_zoom:
+            return f"zoom {self.zoom:g}"
+        return ""
+
+
+whole_frame = View()
 
 
 @dataclass(frozen=True)
@@ -175,9 +224,15 @@ def thumbnail(image: Frame) -> np.ndarray:
 
 
 def iterate_frames(
-    path: Path, first: int, last: int, wanted: Callable[[int], bool]
+    path: Path,
+    first: int,
+    last: int,
+    wanted: Callable[[int], bool],
+    view: View = whole_frame,
 ) -> Iterator[tuple[int, Frame]]:
     """Yield (index, image) for the frames ``wanted`` accepts.
+
+    Each image is cropped to ``view``.
 
     The file is read in order from the start: seeking in mp4 lands on
     key frames, so exact indices need a sequential read. Frames that
@@ -193,12 +248,14 @@ def iterate_frames(
             ok, image = capture.retrieve()
             if not ok:
                 return
-            yield index, np.asarray(image, dtype=np.uint8)
+            yield index, view.apply(np.asarray(image, dtype=np.uint8))
     finally:
         capture.release()
 
 
-def change_scores(path: Path, first: int, last: int) -> dict[int, float]:
+def change_scores(
+    path: Path, first: int, last: int, view: View = whole_frame
+) -> dict[int, float]:
     """Mean absolute thumbnail difference to the previous analysed frame.
 
     The first frame of the range gets 0.
@@ -207,7 +264,11 @@ def change_scores(path: Path, first: int, last: int) -> dict[int, float]:
     scores: dict[int, float] = {}
     previous: np.ndarray | None = None
     for index, image in iterate_frames(
-        path, first, last, lambda index: (index - first) % step == 0
+        path,
+        first,
+        last,
+        lambda index: (index - first) % step == 0,
+        view,
     ):
         current = thumbnail(image)
         if previous is None:
@@ -243,6 +304,7 @@ def pick_frames(
     mode: FrameMode = "uniform",
     start: float | None = None,
     end: float | None = None,
+    view: View = whole_frame,
 ) -> tuple[VideoInfo, list[PickedFrame]]:
     """Choose ``count`` frames of a recording.
 
@@ -253,12 +315,16 @@ def pick_frames(
         mode: ``uniform`` or ``change``, see the module docstring.
         start: First second to consider; None means the beginning.
         end: Last second to consider; None means the end.
+        view: Centre zoom or region to keep. Change scores are measured
+            on the crop too, so a small screen in the picture counts
+            fully.
 
     Returns:
         The file's info and the frames in time order.
 
     Raises:
-        ValueError: If ``count`` is out of range.
+        ValueError: If ``count`` is out of range or the region is
+            under 16 pixels on this file.
         InvalidRangeError: If the time range holds no frame.
         UnreadableVideoError: If the file cannot be decoded.
     """
@@ -270,7 +336,7 @@ def pick_frames(
     first, last = frame_range(info, start, end)
     scores: dict[int, float] | None = None
     if mode == "change":
-        scores = change_scores(path, first, last)
+        scores = change_scores(path, first, last, view)
         indices = change_indices(scores, first, last, count)
     else:
         indices = uniform_indices(first, last, count)
@@ -283,7 +349,7 @@ def pick_frames(
             change=None if scores is None else scores.get(index),
         )
         for index, image in iterate_frames(
-            path, first, last, lambda index: index in wanted
+            path, first, last, lambda index: index in wanted, view
         )
     ]
     if not picked:
@@ -352,14 +418,21 @@ def contact_sheet(
 
 
 def sheet_title(
-    name: str, info: VideoInfo, frames: list[PickedFrame], mode: FrameMode
+    name: str,
+    info: VideoInfo,
+    frames: list[PickedFrame],
+    mode: FrameMode,
+    view: View,
 ) -> str:
     """Header line of a contact sheet."""
     span = f"{frames[0].seconds:.2f}-{frames[-1].seconds:.2f} s"
-    return (
+    title = (
         f"{name}  {mode}  {len(frames)} frames  {span}"
         f"  of {info.duration:.2f} s"
     )
+    if view.describe():
+        title += f"  {view.describe()}"
+    return title
 
 
 def render_sheet(
@@ -369,10 +442,11 @@ def render_sheet(
     start: float | None,
     end: float | None,
     sheet_width: int,
+    view: View = whole_frame,
 ) -> bytes:
     """Pick frames and return the contact sheet as JPEG bytes."""
-    info, frames = pick_frames(path, count, mode, start, end)
-    title = sheet_title(path.name, info, frames, mode)
+    info, frames = pick_frames(path, count, mode, start, end, view)
+    title = sheet_title(path.name, info, frames, mode, view)
     sheet = contact_sheet(frames, title, sheet_width)
     return encode_jpeg(sheet, sheet_quality)
 
@@ -389,6 +463,7 @@ def render_frames_zip(
     start: float | None,
     end: float | None,
     max_width: int,
+    view: View = whole_frame,
 ) -> bytes:
     """Pick frames and return a zip of JPEGs plus ``index.json``.
 
@@ -396,7 +471,7 @@ def render_frames_zip(
     seconds and change score, so the reader does not have to parse file
     names.
     """
-    info, frames = pick_frames(path, count, mode, start, end)
+    info, frames = pick_frames(path, count, mode, start, end, view)
     entries = []
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
@@ -422,6 +497,8 @@ def render_frames_zip(
         index = {
             "recording": path.name,
             "mode": mode,
+            "zoom": view.zoom,
+            "region": None if view.region is None else view.region.describe(),
             "duration": round(info.duration, 3),
             "fps": info.fps,
             "frames": entries,

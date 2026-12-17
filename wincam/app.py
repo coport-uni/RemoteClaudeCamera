@@ -25,8 +25,8 @@ from wincam.camera import Camera, CameraUnavailableError
 from wincam.config import Settings
 from wincam.frames import (
     FrameMode,
-    InvalidRangeError,
     UnreadableVideoError,
+    View,
     default_frame_count,
     default_sheet_width,
     max_frame_count,
@@ -42,6 +42,7 @@ from wincam.imaging import (
     max_zoom,
     min_quality,
     min_zoom,
+    parse_region,
     render,
 )
 from wincam.recorder import (
@@ -78,6 +79,9 @@ spec_record_max_seconds = 600
 
 FrameCount = Annotated[int, Query(ge=min_frame_count, le=max_frame_count)]
 Seconds = Annotated[float | None, Query(ge=0)]
+RegionText = Annotated[
+    str | None, Query(description="left,top,width,height as fractions")
+]
 
 
 class RecordStartRequest(BaseModel):
@@ -415,16 +419,26 @@ def create_app(
                 HTTPStatus.NOT_FOUND, "NOT_FOUND", f"no recording {valid}"
             ) from error
 
-    def run_extraction(render: Callable[[], bytes]) -> bytes:
+    def make_view(zoom: float, region: str | None) -> View:
         try:
-            return render()
-        except InvalidRangeError as error:
+            parsed = None if region is None else parse_region(region)
+            return View(zoom=zoom, region=parsed)
+        except ValueError as error:
             raise ApiError(
                 HTTPStatus.UNPROCESSABLE_ENTITY, "INVALID_ARGUMENT", str(error)
             ) from error
+
+    def run_extraction(render: Callable[[], bytes]) -> bytes:
+        try:
+            return render()
         except UnreadableVideoError as error:
             raise ApiError(
                 HTTPStatus.INTERNAL_SERVER_ERROR, "UNREADABLE_FILE", str(error)
+            ) from error
+        except ValueError as error:
+            # An empty time range, or a region too small for this file.
+            raise ApiError(
+                HTTPStatus.UNPROCESSABLE_ENTITY, "INVALID_ARGUMENT", str(error)
             ) from error
 
     @app.get("/recordings/{name:path}/sheet", dependencies=authorized)
@@ -438,20 +452,26 @@ def create_app(
         width: Annotated[
             int, Query(ge=min_sheet_width, le=max_sheet_width)
         ] = default_sheet_width,
+        zoom: Annotated[float, Query(ge=min_zoom, le=max_zoom)] = min_zoom,
+        region: RegionText = None,
     ) -> Response:
         """One JPEG with frames of a recording in a labelled grid."""
         access_logger.info(
-            "sheet %r from %s count=%d mode=%s start=%s end=%s",
+            "sheet %r from %s count=%d mode=%s start=%s end=%s"
+            " zoom=%.2f region=%s",
             name,
             client_address(request),
             count,
             mode,
             start,
             end,
+            zoom,
+            region,
         )
+        view = make_view(zoom, region)
         path = finished_path(name)
         content = run_extraction(
-            lambda: render_sheet(path, count, mode, start, end, width)
+            lambda: render_sheet(path, count, mode, start, end, width, view)
         )
         return Response(
             content=content, media_type="image/jpeg", headers=no_store_headers
@@ -468,20 +488,28 @@ def create_app(
         max_width: Annotated[
             int, Query(ge=min_capture_width, le=max_capture_width)
         ] = default_capture_width,
+        zoom: Annotated[float, Query(ge=min_zoom, le=max_zoom)] = min_zoom,
+        region: RegionText = None,
     ) -> Response:
         """A zip of frames of a recording, with ``index.json``."""
         access_logger.info(
-            "frames %r from %s count=%d mode=%s start=%s end=%s",
+            "frames %r from %s count=%d mode=%s start=%s end=%s"
+            " zoom=%.2f region=%s",
             name,
             client_address(request),
             count,
             mode,
             start,
             end,
+            zoom,
+            region,
         )
+        view = make_view(zoom, region)
         path = finished_path(name)
         content = run_extraction(
-            lambda: render_frames_zip(path, count, mode, start, end, max_width)
+            lambda: render_frames_zip(
+                path, count, mode, start, end, max_width, view
+            )
         )
         return Response(
             content=content,

@@ -6,24 +6,29 @@ import io
 import json
 import zipfile
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
 import pytest
 
 from tests.videos import (
+    background_level,
     event_frame_count,
     event_frames,
+    plain_frame,
     ramp_frames,
     square_appears,
     square_disappears,
+    square_level,
     video_fps,
     video_height,
     video_width,
     write_video,
 )
 from wincam import frames
-from wincam.frames import InvalidRangeError, UnreadableVideoError
+from wincam.frames import InvalidRangeError, UnreadableVideoError, View
+from wincam.imaging import Region, max_zoom
 
 ramp_count = 25
 ramp_step = 10
@@ -172,3 +177,75 @@ def test_frames_zip_has_frames_and_index(event_video: Path) -> None:
         square_appears / video_fps,
         square_disappears / video_fps,
     ]
+
+
+corner_block = 8
+corner_change_frame = 5
+corner_frame_count = 10
+zoom_factor = 2.0
+# A quarter of the width and a third of the height: 16x16 px at the top
+# left of a 64x48 video, around the 8x8 corner block.
+corner_region = Region(0.0, 0.0, 0.25, 1 / 3)
+
+
+def corner_event_video(path: Path) -> None:
+    """A change in the top left corner only, outside a 2x centre crop."""
+    clip = []
+    for index in range(corner_frame_count):
+        frame = plain_frame(background_level)
+        if index >= corner_change_frame:
+            frame[:corner_block, :corner_block] = square_level
+        clip.append(frame)
+    write_video(path, clip)
+
+
+def test_zoom_crops_the_centre(event_video: Path) -> None:
+    _, picked = frames.pick_frames(event_video, 2, view=View(zoom=zoom_factor))
+    height, width = picked[0].image.shape[:2]
+    assert (width, height) == (
+        round(video_width / zoom_factor),
+        round(video_height / zoom_factor),
+    )
+
+
+def test_change_scores_follow_the_zoom(tmp_path: Path) -> None:
+    path = tmp_path / "corner.mp4"
+    corner_event_video(path)
+    last = corner_frame_count - 1
+    full = frames.change_scores(path, 0, last)
+    zoomed = frames.change_scores(path, 0, last, View(zoom=zoom_factor))
+    corner = frames.change_scores(path, 0, last, View(region=corner_region))
+    assert full[corner_change_frame] > still_score_ceiling
+    assert max(zoomed.values()) < still_score_ceiling
+    # The region sees the corner block fill a quarter of its picture.
+    assert corner[corner_change_frame] > full[corner_change_frame]
+
+
+def test_region_crops_that_part(event_video: Path) -> None:
+    _, picked = frames.pick_frames(
+        event_video, 1, view=View(region=corner_region)
+    )
+    height, width = picked[0].image.shape[:2]
+    assert (width, height) == (
+        round(video_width * corner_region.width),
+        round(video_height * corner_region.height),
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"zoom": max_zoom + 1},
+        {"zoom": zoom_factor, "region": corner_region},
+        {"region": Region(0.9, 0.0, 0.5, 0.5)},
+    ],
+)
+def test_bad_views(arguments: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        View(**arguments)
+
+
+def test_region_too_small_for_the_file(event_video: Path) -> None:
+    tiny = View(region=Region(0.0, 0.0, 0.1, 0.1))
+    with pytest.raises(ValueError):
+        frames.pick_frames(event_video, 1, view=tiny)
