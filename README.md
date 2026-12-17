@@ -108,9 +108,48 @@ settings.
 
 ### 2. On the Claude Code machine: connect Claude Code
 
-Needs Python 3.10 or newer, git and
-[Claude Code](https://code.claude.com/docs). Nothing else is installed:
-`tools/cam.py` uses the Python standard library only.
+This is any computer on the same network where you use Claude Code (the
+terminal `claude` command or the VS Code extension). It needs Python
+3.10 or newer, git and [Claude Code](https://code.claude.com/docs).
+Nothing else is installed: `tools/cam.py` uses the Python standard
+library only.
+
+**What you need from the laptop**
+
+| What | Where it is |
+|---|---|
+| The laptop's address | `CAM_HOST` in the laptop's `.env`, for example `192.168.1.50` |
+| The token | `CAM_AUTH_TOKEN` in the laptop's `.env` |
+| A firewall rule for this machine | Part 1, `firewall.ps1 -RemoteAddress <this machine's address>` |
+
+The firewall rule names the address the laptop sees when this machine
+connects. Find it on this machine with `hostname -I` (Linux),
+`ipconfig getifaddr en0` (macOS) or `ipconfig` (Windows). If Claude
+Code runs inside a Docker container that shares the computer's network
+connection (Docker Desktop, or the default bridge network), the laptop
+sees the address of the computer that runs Docker, not the container's
+own address. For example, a container whose `hostname -I` shows
+`192.168.65.6` reaches the laptop as `192.168.1.20`, so
+`192.168.1.20` goes in the firewall rule.
+
+The rule admits one address. Running `firewall.ps1` again with another
+address replaces the old one, so one Claude Code machine can use the
+camera at a time.
+
+**Step 1: check the network.** `/health` needs no token, so this shows
+whether the network and the firewall let this machine through:
+
+```bash
+curl http://192.168.1.50:8579/health
+```
+
+It should print `{"status":"ok","version":"0.1.0","name":"laptop","recording":false}`.
+If it times out or the connection is refused, check that the server
+runs on the laptop, that `CAM_HOST` is still the laptop's address, and
+that the firewall rule names the address the laptop sees for this
+machine.
+
+**Step 2: get the client.**
 
 ```bash
 git clone https://github.com/coport-uni/RemoteClaudeCamera
@@ -118,10 +157,10 @@ cd RemoteClaudeCamera
 mkdir -p .claude
 ```
 
-Create `.claude/settings.local.json` with a text editor. Copy the token
-from the laptop's `.env` (the value after `CAM_AUTH_TOKEN=`) by hand;
-do not paste it into a shell command, where it would stay in the
-history:
+**Step 3: give Claude Code the address and token.** Create
+`.claude/settings.local.json` with a text editor. Copy the token from
+the laptop's `.env` (the value after `CAM_AUTH_TOKEN=`) by hand; do not
+paste it into a shell command, where it would stay in the history:
 
 ```json
 {
@@ -136,7 +175,10 @@ history:
 }
 ```
 
-- `env` gives Claude Code the server's address and token.
+- `env` gives Claude Code the server's address and token. `cam.py`
+  reads them from the environment, which Claude Code sets from this
+  file, so `cam.py` typed in an ordinary terminal prints `CAM_URL is
+  not set`.
 - `permissions` lets Claude run `cam.py` without asking each time. On a
   Windows Claude Code machine, write `python` instead of `python3`
   here.
@@ -145,8 +187,8 @@ history:
   machine that only uses the camera does not need them; leave the line
   out if you develop the server on this machine.
 
-Then create `CLAUDE.local.md` and describe what the camera sees, so
-Claude knows what it is looking at:
+**Step 4: tell Claude what the camera sees.** Create
+`CLAUDE.local.md`:
 
 ```markdown
 ## Camera position
@@ -157,7 +199,16 @@ Claude knows what it is looking at:
 ```
 
 Both files are listed in `.gitignore`, so they stay on this machine.
-Start Claude Code in the repository folder and ask, for example:
+
+**Step 5: start Claude Code in the repository folder** (`claude` in a
+terminal, or open the folder in VS Code). Claude Code reads the
+settings only when it starts, so restart it after changing them. Ask
+first:
+
+- "`python3 tools/cam.py health` 실행해 줘" or "Run `python3 tools/cam.py
+  health`": it should answer with `ok: laptop wincam 0.1.0, idle`
+
+Then, for example:
 
 - "작업대 상태를 확인해 줘" or "Check the workbench": it takes a photo
   and describes it
@@ -175,7 +226,7 @@ says what went wrong:
 
 | Exit code | Meaning | What to check |
 |---|---|---|
-| 3 | Cannot reach the server | The server window is open on the laptop; `CAM_URL` has the laptop's current address; the firewall rule names this machine's address (`firewall.ps1` again with the right `-RemoteAddress`) |
+| 3 | Cannot reach the server | The server runs on the laptop (its window is open, or the `wincam` task is running); `CAM_URL` has the laptop's current address; the firewall rule names this machine's address (`firewall.ps1` again with the right `-RemoteAddress`) |
 | 4 | Wrong token | `CAM_TOKEN` is exactly the laptop's `CAM_AUTH_TOKEN` |
 | 5 | Camera unavailable | The webcam is connected and not turned off in the Windows camera privacy settings |
 | 6 | Conflict | A recording is already running: `python3 tools/cam.py status` |
@@ -233,10 +284,11 @@ Files are never overwritten: if the name exists, `cam.py` saves
 
 ## Status and further reading
 
-Stages 0 to 8 of the specification are done and verified, plus the
-recording review feature. In stage 8 the user skipped the check after
-sleep, because the laptop stays on, and shortened the long run from 8 h
-to 4 h (240 photos, none failed). Running the server unattended is
+Stages 0 to 8 of the specification are done, plus the recording review
+feature. In stage 8 the user shortened the long run from 8 h to 4 h
+(240 photos, none failed) and skipped two checks: recovery after sleep,
+because the laptop stays on, and the scheduled task's restart after the
+server gives up waiting for its address. Running the server unattended is
 described in `docs/operations.md`. Each stage's measurements and failures
 are in `docs/verification/`. The full specification (Korean) is
 `docs/design/wincam_spec_2026_12_16.pdf`.

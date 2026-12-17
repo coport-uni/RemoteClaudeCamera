@@ -217,3 +217,17 @@ Request: continue with spec §6 stage 8.
 - [x] 8 h run 1 (from 11:43): stopped at 441 checks with 2 failures; both were camera opens of 11.9 s and 5.3 s against the 5 s frame timeout (median open 2.2 s)
 - [x] Fix: opening the camera gets its own time limit (20 s); the 5 s frame timeout starts once the camera is open (#24)
 - [x] 4 h run, one snap per minute (240 checks) with the fix; user decision to shorten from 8 h -- 240 of 240 passed
+- [x] Slow open on the real camera: 200 warm-up frames, open 8.6 s, photo 200 with the default limit; 503 after 3.0 s with `CAM_OPEN_TIMEOUT_SECONDS=3`
+- [x] Record the user's decision (2026-12-17) to skip both remaining checks: resume from sleep, and the task's restart after the 300 s address wait
+
+## 13. Record the work and a Quick Start for a Claude Code machine on the same network (2026-12-17)
+
+Request: record the work done so far in the docs, and write in the Quick
+Start what a Claude Code session on the same network must do to use the
+camera.
+
+- [x] `docs/verification/stage-8.md` and PR #25: the user skipped the two unverified checks
+- [x] README status: stages 0 to 8 done, with the user's stage 8 decisions
+- [x] README Quick Start part 2: what to get from the laptop, finding the address the laptop sees (Docker container: the host's address), checking `/health` with curl, clone, `.claude/settings.local.json`, `CLAUDE.local.md`, first `cam.py health` from Claude Code, example requests
+- [x] README: one Claude Code machine at a time (the firewall rule names one address)
+- [x] Check each command of part 2 on the client container

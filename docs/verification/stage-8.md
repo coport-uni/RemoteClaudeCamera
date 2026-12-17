@@ -1,9 +1,10 @@
 # Stage 8: operations
 
-Spec §6 stage 8. Date: 2026-12-17. Status: **passed with two changes
-the user decided**: the resume-from-sleep check was skipped because the
-laptop stays on, and the long run was 4 h instead of 8 h. The table at
-the end lists each criterion.
+Spec §6 stage 8. Date: 2026-12-17. Status: **passed with changes the
+user decided**. The long run was 4 h instead of 8 h. Two checks were
+skipped and stay unverified: recovery after sleep, and the scheduled
+task's restart after the server gives up waiting for its address. The
+table at the end lists each criterion.
 
 ## Setup
 
@@ -55,7 +56,10 @@ check.
 Not observed: the server exits after `CAM_BIND_WAIT_SECONDS` (300 s) if
 the address never appears, and the task should start it again one
 minute later. In reboot 1 the Wi-Fi came back before the 300 s ran out,
-so that restart never happened.
+so that restart never happened. Testing it would have meant pointing
+`CAM_HOST` in `.env` at a missing address for about 10 minutes; the
+user decided to skip it (2026-12-17, "1,2번 테스트를 생략해도 될 것
+같아"), so it is **not verified**.
 
 ## Log rotation
 
@@ -177,5 +181,6 @@ checks 108 and 380 of run 1.
 | After a reboot, `/health` 200 with no manual step | **Passed**, reboot 2: 13 s after logon. Reboot 1 needed the Wi-Fi fix |
 | Resume from sleep, `/capture` within 1 min | **Skipped** by user decision; not verified |
 | 8 h, one snap per minute, no failure | **Changed** by user decision to 4 h: **passed**, 240 of 240. The first 8 h run, before the fix, failed 2 of 441; the fix was also checked with a forced 8.6 s open |
+| Restart by the task after the server gives up waiting (not a spec criterion; part of the design) | **Skipped** by user decision; not verified |
 | Logs rotate and are kept | **Passed**, 1 MB limit, 14,000 lines, none lost |
 | Power settings documented | **Done**, `docs/operations.md` |
