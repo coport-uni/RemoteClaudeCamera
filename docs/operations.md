@@ -47,6 +47,27 @@ server never deletes a log; move or clear `logs\archive\` by hand when
 it grows. One check a minute (health and a photo) writes 5 lines, about
 400 bytes, so about 0.6 MB a day.
 
+## Recording storage
+
+Recordings are saved in `recordings\` (`CAM_RECORD_DIR`). A new
+recording is refused with `STORAGE_FULL` (`cam.py` exit 7) once the
+`.mp4` files directly in that folder, the running recording included,
+reach `CAM_STORAGE_LIMIT_MB`. The
+default is 2000; the server counts 1 MB as 1,048,576 bytes. Files moved
+to `recordings\archive\` (`cam.py archive <name>`) no longer count, and
+the server never deletes a recording.
+
+The development laptop reached the limit on 2026-12-22 with 2,029 MB of
+recordings and 410.5 GB free on drive C, so its `.env` now sets 100 GB:
+
+```
+CAM_STORAGE_LIMIT_MB=102400
+```
+
+Restart the server after changing `.env` (`Stop-ScheduledTask` and
+`Start-ScheduledTask -TaskName wincam`). Keep the limit well below the
+free space of the drive.
+
 ## Camera opening time
 
 The server closes the webcam after `CAM_IDLE_CLOSE_SECONDS` (default 30)
