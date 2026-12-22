@@ -231,3 +231,13 @@ camera.
 - [x] README Quick Start part 2: what to get from the laptop, finding the address the laptop sees (Docker container: the host's address), checking `/health` with curl, clone, `.claude/settings.local.json`, `CLAUDE.local.md`, first `cam.py health` from Claude Code, example requests
 - [x] README: one Claude Code machine at a time (the firewall rule names one address)
 - [x] Check each command of part 2 on the client container
+
+## 14. Raise the recording storage limit to 100 GB (2026-12-22)
+
+Request: raise `CAM_STORAGE_LIMIT_MB` from 2 GB to 100 GB. The recording
+folder held 2,029 MB against the 2,000 MB limit, so new recordings were
+refused (exit 7). Drive C had 410.5 GB free.
+
+- [x] `.env` on the laptop: `CAM_STORAGE_LIMIT_MB=102400` (the server counts 1 MB as 1,048,576 bytes); the code default stays 2,000
+- [x] Restart the `wincam` task and check from the client that a recording starts again -- before: exit 7 STORAGE_FULL; after: 2 s recording, exit 0
+- [x] `docs/operations.md`: recording storage, the limit and how to set it
