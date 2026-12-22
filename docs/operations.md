@@ -51,7 +51,8 @@ it grows. One check a minute (health and a photo) writes 5 lines, about
 
 Recordings are saved in `recordings\` (`CAM_RECORD_DIR`). A new
 recording is refused with `STORAGE_FULL` (`cam.py` exit 7) once the
-finished recordings in that folder reach `CAM_STORAGE_LIMIT_MB`. The
+`.mp4` files directly in that folder, the running recording included,
+reach `CAM_STORAGE_LIMIT_MB`. The
 default is 2000; the server counts 1 MB as 1,048,576 bytes. Files moved
 to `recordings\archive\` (`cam.py archive <name>`) no longer count, and
 the server never deletes a recording.
